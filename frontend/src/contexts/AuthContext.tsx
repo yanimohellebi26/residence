@@ -73,13 +73,14 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const loadUserProfile = async (userId: string, email: string) => {
     try {
-      const { data: profile, error } = await apiClient.getProfile();
+      // L'API répond { profile: {...} }, pas le profil directement.
+      const { data, error } = await apiClient.getProfile();
       if (error) {
         console.error('Error loading profile:', error);
         // Create basic user object if profile doesn't exist
         setUser({ id: userId, email });
       } else {
-        setUser({ id: userId, email, ...profile });
+        setUser({ id: userId, email, ...data?.profile });
       }
     } catch (error) {
       console.error('Error loading user profile:', error);
@@ -132,12 +133,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const updateProfile = async (updates: Partial<User>) => {
     try {
-      const { data: updatedProfile, error } = await apiClient.updateProfile(updates);
+      const { data, error } = await apiClient.updateProfile(updates);
       if (error) {
         return { error };
       }
 
-      setUser(prev => prev ? { ...prev, ...updatedProfile } : null);
+      setUser(prev => prev ? { ...prev, ...data?.profile } : null);
       return {};
     } catch (error) {
       console.error('Update profile error:', error);
