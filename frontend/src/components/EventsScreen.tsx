@@ -7,17 +7,19 @@ import { Avatar, AvatarFallback, AvatarImage } from './ui/avatar';
 import { Calendar as CalendarComponent } from './ui/calendar';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from './ui/tabs';
 import { ImageWithFallback } from './figma/ImageWithFallback';
+import { demoDay, formatDay, isSameDay } from '../utils/demoDates';
 
 export function EventsScreen() {
   const [selectedDate, setSelectedDate] = useState<Date | undefined>(new Date());
   const [selectedEvent, setSelectedEvent] = useState<string | null>(null);
+  const [tab, setTab] = useState('list');
 
   const events = [
     {
       id: '1',
       title: 'Soirée jeux de société',
       description: 'Venez vous amuser autour de jeux de société dans une ambiance conviviale ! Apportez vos jeux préférés.',
-      date: '2024-01-15',
+      date: demoDay(0),
       time: '20:00',
       location: 'Salon commun',
       image: 'https://images.unsplash.com/photo-1517457373958-b7bdd4587205?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3Nzg4Nzd8MHwxfHNlYXJjaHwxfHxzdHVkZW50JTIwcGFydHklMjBldmVudHxlbnwxfHx8fDE3NTkxNjIzNjZ8MA&ixlib=rb-4.1.0&q=80&w=1080',
@@ -34,7 +36,7 @@ export function EventsScreen() {
       id: '2',
       title: 'Course matinale',
       description: 'Réveil en douceur avec une course dans le parc. Tous niveaux acceptés !',
-      date: '2024-01-16',
+      date: demoDay(1),
       time: '08:00',
       location: 'Parc de la résidence',
       image: null,
@@ -51,7 +53,7 @@ export function EventsScreen() {
       id: '3',
       title: 'Soirée cinéma',
       description: 'Projection du dernier film Marvel sur grand écran avec pop-corn !',
-      date: '2024-01-18',
+      date: demoDay(3),
       time: '21:00',
       location: 'Salle commune',
       image: null,
@@ -107,6 +109,10 @@ export function EventsScreen() {
     );
   };
 
+  const eventsOnSelectedDate = selectedDate
+    ? events.filter((event) => isSameDay(event.date, selectedDate))
+    : [];
+
   if (selectedEvent) {
     const event = events.find(e => e.id === selectedEvent);
     if (!event) return null;
@@ -150,7 +156,7 @@ export function EventsScreen() {
               <Badge className="bg-purple-100 text-purple-800 dark:bg-purple-900 dark:text-purple-200">
                 {event.category}
               </Badge>
-              <span className="text-sm text-gray-500">{event.date}</span>
+              <span className="text-sm text-gray-500">{formatDay(event.date)}</span>
             </div>
             <h1 className="text-2xl font-bold text-gray-900 dark:text-white mb-2">
               {event.title}
@@ -230,7 +236,7 @@ export function EventsScreen() {
 
   return (
     <div className="p-4">
-      <Tabs defaultValue="list" className="w-full">
+      <Tabs value={tab} onValueChange={setTab} className="w-full">
         <div className="flex items-center justify-between mb-4">
           <TabsList className="grid w-full max-w-xs grid-cols-2">
             <TabsTrigger value="list">Liste</TabsTrigger>
@@ -276,7 +282,7 @@ export function EventsScreen() {
                       <Badge className="bg-purple-100 text-purple-800 dark:bg-purple-900 dark:text-purple-200">
                         {event.category}
                       </Badge>
-                      <span className="text-sm text-gray-500">{event.date}</span>
+                      <span className="text-sm text-gray-500">{formatDay(event.date)}</span>
                     </div>
                     
                     <h3 className="font-semibold text-gray-900 dark:text-white mb-1">
@@ -335,9 +341,24 @@ export function EventsScreen() {
                 </CardTitle>
               </CardHeader>
               <CardContent>
-                <p className="text-gray-500 dark:text-gray-400">
-                  Aucun événement prévu pour cette date.
-                </p>
+                {eventsOnSelectedDate.length === 0 ? (
+                  <p className="text-gray-500 dark:text-gray-400">
+                    Aucun événement prévu pour cette date.
+                  </p>
+                ) : (
+                  <div className="space-y-2">
+                    {eventsOnSelectedDate.map((event) => (
+                      <Button
+                        key={event.id}
+                        variant="outline"
+                        className="w-full justify-start"
+                        onClick={() => setSelectedEvent(event.id)}
+                      >
+                        {event.time} · {event.title}
+                      </Button>
+                    ))}
+                  </div>
+                )}
               </CardContent>
             </Card>
           )}

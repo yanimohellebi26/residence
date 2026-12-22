@@ -1,7 +1,7 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
-import { createClient } from '@supabase/supabase-js';
-import { projectId, publicAnonKey } from '../utils/supabase/info';
-import { apiClient } from '../utils/api';
+import { closeSupabase, getSupabase } from '../utils/supabase/client';
+import { apiClient, BACKEND_UNAVAILABLE } from '../utils/api';
+import { visitorSession, VISITOR_USER } from '../utils/visitorSession';
 
 interface User {
   id: string;
@@ -16,9 +16,16 @@ interface User {
   socialMedia?: any;
 }
 
+type AuthView = 'login' | 'signup';
+
 interface AuthContextType {
   user: User | null;
   isLoading: boolean;
+  isVisitor: boolean;
+  authView: AuthView;
+  setAuthView: (view: AuthView) => void;
+  enterVisitorMode: () => void;
+  exitVisitorMode: (nextView: AuthView) => void;
   signIn: (email: string, password: string) => Promise<{ error?: string }>;
   signUp: (email: string, password: string, userData: any) => Promise<{ error?: string }>;
   signOut: () => Promise<void>;
@@ -27,16 +34,22 @@ interface AuthContextType {
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
-const supabase = createClient(
-  `https://${projectId}.supabase.co`,
-  publicAnonKey
-);
-
 export function AuthProvider({ children }: { children: React.ReactNode }) {
-  const [user, setUser] = useState<User | null>(null);
+  const [sessionUser, setUser] = useState<User | null>(null);
   const [isLoading, setIsLoading] = useState(true);
+  const [isVisitor, setIsVisitor] = useState(visitorSession.isActive);
+  const [authView, setAuthView] = useState<AuthView>('login');
+
+  const user = isVisitor ? VISITOR_USER : sessionUser;
 
   useEffect(() => {
+    // Pas de client en mode visiteur ni sans base configurée : aucune session à lire.
+    const supabase = getSupabase();
+    if (!supabase) {
+      setIsLoading(false);
+      return;
+    }
+
     // Check for existing session
     const getSession = async () => {
       try {
@@ -69,17 +82,32 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     );
 
     return () => subscription.unsubscribe();
-  }, []);
+  }, [isVisitor]);
+
+  const enterVisitorMode = () => {
+    visitorSession.start();
+    closeSupabase();
+    apiClient.setAccessToken(null);
+    setUser(null);
+    setIsVisitor(true);
+  };
+
+  const exitVisitorMode = (nextView: AuthView) => {
+    visitorSession.stop();
+    setIsVisitor(false);
+    setAuthView(nextView);
+  };
 
   const loadUserProfile = async (userId: string, email: string) => {
     try {
-      const { data: profile, error } = await apiClient.getProfile();
+      // L'API répond { profile: {...} }, pas le profil directement.
+      const { data, error } = await apiClient.getProfile();
       if (error) {
         console.error('Error loading profile:', error);
         // Create basic user object if profile doesn't exist
         setUser({ id: userId, email });
       } else {
-        setUser({ id: userId, email, ...profile });
+        setUser({ id: userId, email, ...data?.profile });
       }
     } catch (error) {
       console.error('Error loading user profile:', error);
@@ -88,8 +116,13 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   };
 
   const signIn = async (email: string, password: string) => {
+    const supabase = getSupabase();
+    if (!supabase) {
+      return { error: BACKEND_UNAVAILABLE };
+    }
+
     try {
-      const { data, error } = await supabase.auth.signInWithPassword({
+      const { error } = await supabase.auth.signInWithPassword({
         email,
         password,
       });
@@ -121,10 +154,22 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   };
 
   const signOut = async () => {
+    if (isVisitor) {
+      exitVisitorMode('login');
+      return;
+    }
+
     try {
-      await supabase.auth.signOut();
+      // Serveur injoignable : Supabase renvoie une erreur et garde la session.
+      // On la supprime alors de cet appareil, sinon le compte se rouvrirait seul.
+      const auth = getSupabase()?.auth;
+      const result = await auth?.signOut();
+      if (result?.error) {
+        await auth?.signOut({ scope: 'local' });
+      }
       apiClient.setAccessToken(null);
       setUser(null);
+      setAuthView('login');
     } catch (error) {
       console.error('Sign out error:', error);
     }
@@ -132,12 +177,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const updateProfile = async (updates: Partial<User>) => {
     try {
-      const { data: updatedProfile, error } = await apiClient.updateProfile(updates);
+      const { data, error } = await apiClient.updateProfile(updates);
       if (error) {
         return { error };
       }
 
-      setUser(prev => prev ? { ...prev, ...updatedProfile } : null);
+      setUser(prev => prev ? { ...prev, ...data?.profile } : null);
       return {};
     } catch (error) {
       console.error('Update profile error:', error);
@@ -148,6 +193,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const value = {
     user,
     isLoading,
+    isVisitor,
+    authView,
+    setAuthView,
+    enterVisitorMode,
+    exitVisitorMode,
     signIn,
     signUp,
     signOut,

@@ -6,6 +6,7 @@ import { Badge } from './ui/badge';
 import { Avatar, AvatarFallback, AvatarImage } from './ui/avatar';
 import { Dialog, DialogContent, DialogTrigger } from './ui/dialog';
 import { ImageWithFallback } from './figma/ImageWithFallback';
+import { demoDay, formatDay } from '../utils/demoDates';
 
 export function PhotoWallScreen() {
   const [selectedPhoto, setSelectedPhoto] = useState<string | null>(null);
@@ -18,7 +19,7 @@ export function PhotoWallScreen() {
       caption: 'Soirée jeux de société ! Une ambiance de folie 🎲🎉',
       author: 'Julie Dupont',
       authorAvatar: 'https://images.unsplash.com/photo-1568880893176-fb2bdab44e41?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3Nzg4Nzd8MHwxfHNlYXJjaHwxfHxzdHVkZW50JTIwcHJvZmlsZSUyMHBob3RvfGVufDF8fHx8MTc1OTA0NzI4OHww&ixlib=rb-4.1.0&q=80&w=1080',
-      date: '2024-01-15',
+      date: demoDay(-7),
       event: 'Soirée jeux de société',
       likes: 24,
       comments: 8,
@@ -30,7 +31,7 @@ export function PhotoWallScreen() {
       caption: 'Projet de groupe réussi ! 🎓💻',
       author: 'Thomas Martin',
       authorAvatar: null,
-      date: '2024-01-14',
+      date: demoDay(-8),
       event: null,
       likes: 18,
       comments: 5,
@@ -39,14 +40,14 @@ export function PhotoWallScreen() {
     {
       id: '3',
       url: 'https://images.unsplash.com/photo-1517457373958-b7bdd4587205?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3Nzg4Nzd8MHwxfHNlYXJjaHwxfHxzdHVkZW50JTIwcGFydHklMjBldmVudHxlbnwxfHx8fDE3NTkxNjIzNjZ8MA&ixlib=rb-4.1.0&q=80&w=1080',
-      caption: 'Course matinale dans le parc 🏃‍♂️🌅',
+      caption: 'Concert en plein air avec les autres résidences 🎶',
       author: 'Sophie Chen',
       authorAvatar: null,
-      date: '2024-01-13',
-      event: 'Course matinale',
+      date: demoDay(-9),
+      event: 'Concert du campus',
       likes: 15,
       comments: 3,
-      tags: ['sport', 'matin', 'nature'],
+      tags: ['concert', 'campus', 'musique'],
     },
     {
       id: '4',
@@ -54,7 +55,7 @@ export function PhotoWallScreen() {
       caption: 'Notre belle résidence sous le soleil ☀️🏠',
       author: 'Alex Moreau',
       authorAvatar: null,
-      date: '2024-01-12',
+      date: demoDay(-10),
       event: null,
       likes: 32,
       comments: 12,
@@ -168,7 +169,7 @@ export function PhotoWallScreen() {
                     </div>
                     <div className="text-sm text-gray-500 dark:text-gray-400 flex items-center space-x-2">
                       <Calendar className="w-3 h-3" />
-                      <span>{photo.date}</span>
+                      <span>{formatDay(photo.date)}</span>
                     </div>
                   </div>
                 </div>

@@ -6,6 +6,7 @@ import { Badge } from './ui/badge';
 import { Avatar, AvatarFallback, AvatarImage } from './ui/avatar';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from './ui/tabs';
 import { ImageWithFallback } from './figma/ImageWithFallback';
+import { demoDay, formatDay } from '../utils/demoDates';
 
 export function AnnouncementsScreen() {
   const [selectedCategory, setSelectedCategory] = useState('all');
@@ -17,8 +18,8 @@ export function AnnouncementsScreen() {
       content: 'Une coupure d\'eau est prévue demain de 9h à 12h pour maintenance. Pensez à faire vos réserves d\'eau pour la matinée !',
       author: 'Marc Antoine',
       authorRole: 'Modérateur',
-      date: '2024-01-15',
-      time: '14:30',
+      date: demoDay(0),
+      time: 'Il y a 2h',
       isPinned: true,
       category: 'Important',
       image: null,
@@ -31,7 +32,7 @@ export function AnnouncementsScreen() {
       content: 'Une nouvelle machine à café a été installée dans la salle commune du rez-de-chaussée. Elle fonctionne avec des pièces de 1€ et 2€.',
       author: 'Julie Dupont',
       authorRole: 'Résidente',
-      date: '2024-01-15',
+      date: demoDay(-1),
       time: '10:15',
       isPinned: false,
       category: 'Info',
@@ -45,7 +46,7 @@ export function AnnouncementsScreen() {
       content: 'Je vends mon iPhone 13 (128 Go, bleu) en excellent état. Acheté il y a 8 mois, toujours sous garantie. Prix : 650€ négociable.',
       author: 'Thomas Martin',
       authorRole: 'Résidente',
-      date: '2024-01-14',
+      date: demoDay(-2),
       time: '19:45',
       isPinned: false,
       category: 'Vente',
@@ -59,7 +60,7 @@ export function AnnouncementsScreen() {
       content: 'Salut ! Je cherche quelqu\'un pour partager un appartement 2 pièces près du campus cet été (juillet-août). 400€/mois charges comprises.',
       author: 'Sophie Chen',
       authorRole: 'Résidente',
-      date: '2024-01-14',
+      date: demoDay(-2),
       time: '16:20',
       isPinned: false,
       category: 'Logement',
@@ -76,8 +77,8 @@ export function AnnouncementsScreen() {
       content: 'Concert gratuit organisé par le BDE dans l\'amphithéâtre principal. Groupe de rock local + DJ set. Entrée libre sur présentation de la carte étudiante.',
       author: 'BDE Campus',
       residence: 'Résidence Ouest',
-      date: '2024-01-15',
-      time: '11:00',
+      date: demoDay(0),
+      time: 'Il y a 3h',
       category: 'Événement',
       likes: 45,
       comments: 23,
@@ -88,7 +89,7 @@ export function AnnouncementsScreen() {
       content: 'Organisé un covoiturage régulier Paris ↔ Campus tous les week-ends. 4 places disponibles, 25€ l\'aller-retour. Contact en MP !',
       author: 'Alex Moreau',
       residence: 'Résidence Nord',
-      date: '2024-01-14',
+      date: demoDay(-2),
       time: '20:30',
       category: 'Transport',
       likes: 18,
@@ -170,7 +171,7 @@ export function AnnouncementsScreen() {
                   </Badge>
                 )}
               </div>
-              <span className="text-xs text-gray-500">{announcement.date}</span>
+              <span className="text-xs text-gray-500">{formatDay(announcement.date)}</span>
             </div>
           </div>
           

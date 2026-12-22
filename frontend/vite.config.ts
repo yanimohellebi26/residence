@@ -1,5 +1,5 @@
 
-  import { defineConfig } from 'vite';
+  import { defineConfig } from 'vitest/config';
   import react from '@vitejs/plugin-react-swc';
   import path from 'path';
 
@@ -57,5 +57,15 @@
     server: {
       port: 3000,
       open: true,
+    },
+    test: {
+      environment: 'jsdom',
+      setupFiles: './src/test/setup.ts',
+      include: ['src/**/*.test.{ts,tsx}'],
+      // Faux projet : les tests ne lisent pas le .env local et n'appellent aucun serveur.
+      env: {
+        VITE_SUPABASE_PROJECT_ID: 'projet-de-test',
+        VITE_SUPABASE_ANON_KEY: 'cle-de-test',
+      },
     },
   });
