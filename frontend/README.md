@@ -1,10 +1,12 @@
 # Résidence — frontend
 
+[![CI](https://github.com/yanimohellebi26/residence/actions/workflows/ci.yml/badge.svg)](https://github.com/yanimohellebi26/residence/actions/workflows/ci.yml)
+
 Application communautaire pour les résidences étudiantes : événements, annonces, forum, mur de photos et classements. L'interface vient d'une maquette [Figma Make](https://www.figma.com/design/u4uiuHZJev96qkMFh4q7TD/Application-mobile-communautaire--Copy-).
 
 ## Lancer le projet
 
-Il faut Node.js 20 ou plus récent.
+Il faut Node.js 22 ou plus récent (version utilisée par la CI).
 
 ```bash
 cd frontend
@@ -12,7 +14,7 @@ npm ci
 npm run dev      # http://localhost:3000
 ```
 
-`npm run build` écrit la version de production dans `frontend/build` et `npm test` lance les tests.
+`npm run build` écrit la version de production dans `frontend/build`, `npm test` lance les tests et `npm run lint` vérifie le code.
 
 Aucune clé n'est nécessaire : sur l'écran de connexion, « Explorer en visiteur » ouvre l'application.
 
