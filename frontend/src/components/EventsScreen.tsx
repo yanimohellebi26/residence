@@ -12,6 +12,7 @@ import { demoDay, formatDay, isSameDay } from '../utils/demoDates';
 export function EventsScreen() {
   const [selectedDate, setSelectedDate] = useState<Date | undefined>(new Date());
   const [selectedEvent, setSelectedEvent] = useState<string | null>(null);
+  const [tab, setTab] = useState('list');
 
   const events = [
     {
@@ -235,7 +236,7 @@ export function EventsScreen() {
 
   return (
     <div className="p-4">
-      <Tabs defaultValue="list" className="w-full">
+      <Tabs value={tab} onValueChange={setTab} className="w-full">
         <div className="flex items-center justify-between mb-4">
           <TabsList className="grid w-full max-w-xs grid-cols-2">
             <TabsTrigger value="list">Liste</TabsTrigger>

@@ -18,6 +18,20 @@ async function enterAsVisitor() {
   return { user, page };
 }
 
+// Session laissée par un ancien compte : Supabase tente de la rafraîchir de lui-même.
+function storeExpiredSession() {
+  localStorage.setItem('sb-projet-de-test-auth-token', JSON.stringify({
+    access_token: 'ancien-jeton',
+    refresh_token: 'ancien-rafraichissement',
+    token_type: 'bearer',
+    expires_in: 3600,
+    expires_at: Math.floor(Date.now() / 1000) - 3600,
+    user: { id: 'u1', email: 'lea@univ-exemple.fr' },
+  }));
+}
+
+const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+
 const goTo = (user: ReturnType<typeof userEvent.setup>, label: string) =>
   user.click(within(screen.getByRole('navigation')).getByRole('button', { name: label }));
 
@@ -82,6 +96,36 @@ describe('mode visiteur', () => {
     await openApp();
 
     expect(await screen.findByRole('region', { name: 'Mode visiteur' })).toBeTruthy();
+  });
+
+  it('n\'appelle pas Supabase malgré une ancienne session expirée', async () => {
+    fetchMock.mockRejectedValue(new TypeError('Failed to fetch'));
+    storeExpiredSession();
+    sessionStorage.setItem('residence.visiteur', '1');
+
+    await openApp();
+    expect(await screen.findByRole('region', { name: 'Mode visiteur' })).toBeTruthy();
+    await wait(700);
+
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it('coupe les relances de Supabase déjà en cours à l\'entrée', async () => {
+    fetchMock.mockRejectedValue(new TypeError('Failed to fetch'));
+    storeExpiredSession();
+    vi.resetModules();
+    const { getSupabase, closeSupabase } = await import('../utils/supabase/client');
+    const { visitorSession } = await import('../utils/visitorSession');
+
+    getSupabase();
+    await vi.waitFor(() => expect(fetchMock).toHaveBeenCalled());
+    visitorSession.start();
+    closeSupabase();
+    fetchMock.mockClear();
+    await wait(700);
+
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(getSupabase()).toBeNull();
   });
 
   it('« Quitter » ramène à la connexion, sans bandeau', async () => {

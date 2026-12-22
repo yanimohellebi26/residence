@@ -10,6 +10,7 @@ const auth = vi.hoisted(() => ({
   onAuthStateChange: vi.fn(),
   signInWithPassword: vi.fn(),
   signOut: vi.fn(),
+  dispose: vi.fn(),
 }));
 vi.mock('@supabase/supabase-js', () => ({ createClient: () => ({ auth }) }));
 
@@ -67,5 +68,26 @@ describe('session', () => {
 
     expect(await screen.findByRole('button', { name: 'Se connecter' })).toBeTruthy();
     expect(auth.signOut).toHaveBeenCalledOnce();
+  });
+
+  it('hors ligne, supprime la session de l\'appareil : le compte ne se rouvre pas après une visite', async () => {
+    let stored: typeof SESSION | null = SESSION;
+    auth.getSession.mockImplementation(async () => ({ data: { session: stored } }));
+    // Comme auth-js : sans réseau, seule la déconnexion locale supprime la session.
+    auth.signOut.mockImplementation(async (options?: { scope: string }) => {
+      if (options?.scope === 'local') stored = null;
+      return { error: { message: 'Failed to fetch' } };
+    });
+    fetchMock.mockImplementation(async () => new Response(JSON.stringify({ profile: {} })));
+    const user = userEvent.setup();
+    render(<App />);
+
+    await user.click(await screen.findByRole('button', { name: 'Se déconnecter' }));
+    await user.click(await screen.findByRole('button', { name: 'Explorer en visiteur' }));
+    expect(auth.dispose).toHaveBeenCalled();
+    await user.click(screen.getByRole('button', { name: 'Créer un compte' }));
+    await new Promise((resolve) => setTimeout(resolve, 50));
+
+    expect(screen.getByText('Rejoindre une résidence')).toBeTruthy();
   });
 });

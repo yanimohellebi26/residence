@@ -1,6 +1,5 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
-import { createClient } from '@supabase/supabase-js';
-import { isSupabaseConfigured, projectId, publicAnonKey } from '../utils/supabase/info';
+import { closeSupabase, getSupabase } from '../utils/supabase/client';
 import { apiClient, BACKEND_UNAVAILABLE } from '../utils/api';
 import { visitorSession, VISITOR_USER } from '../utils/visitorSession';
 
@@ -35,10 +34,6 @@ interface AuthContextType {
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
-const supabase = isSupabaseConfigured
-  ? createClient(`https://${projectId}.supabase.co`, publicAnonKey)
-  : null;
-
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [sessionUser, setUser] = useState<User | null>(null);
   const [isLoading, setIsLoading] = useState(true);
@@ -48,8 +43,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const user = isVisitor ? VISITOR_USER : sessionUser;
 
   useEffect(() => {
-    // Un visiteur n'ouvre aucune session, et sans base il n'y en a pas à lire.
-    if (isVisitor || !supabase) {
+    // Pas de client en mode visiteur ni sans base configurée : aucune session à lire.
+    const supabase = getSupabase();
+    if (!supabase) {
       setIsLoading(false);
       return;
     }
@@ -90,6 +86,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const enterVisitorMode = () => {
     visitorSession.start();
+    closeSupabase();
+    apiClient.setAccessToken(null);
+    setUser(null);
     setIsVisitor(true);
   };
 
@@ -117,6 +116,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   };
 
   const signIn = async (email: string, password: string) => {
+    const supabase = getSupabase();
     if (!supabase) {
       return { error: BACKEND_UNAVAILABLE };
     }
@@ -160,7 +160,13 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
 
     try {
-      await supabase?.auth.signOut();
+      // Serveur injoignable : Supabase renvoie une erreur et garde la session.
+      // On la supprime alors de cet appareil, sinon le compte se rouvrirait seul.
+      const auth = getSupabase()?.auth;
+      const result = await auth?.signOut();
+      if (result?.error) {
+        await auth?.signOut({ scope: 'local' });
+      }
       apiClient.setAccessToken(null);
       setUser(null);
       setAuthView('login');

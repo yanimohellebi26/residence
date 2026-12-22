@@ -7,6 +7,7 @@ import { Avatar, AvatarFallback, AvatarImage } from './ui/avatar';
 import { Progress } from './ui/progress';
 import { Separator } from './ui/separator';
 import { ImageWithFallback } from './figma/ImageWithFallback';
+import { demoMonth } from '../utils/demoDates';
 
 export function ProfileScreen() {
   const [isEditing, setIsEditing] = useState(false);
@@ -38,9 +39,9 @@ export function ProfileScreen() {
       helpfulVotes: 42,
     },
     achievements: [
-      { name: 'Organisateur du mois', icon: Trophy, date: 'Décembre 2023' },
-      { name: 'Voisine serviable', icon: Heart, date: 'Novembre 2023' },
-      { name: 'Photographe officielle', icon: Camera, date: 'Octobre 2023' },
+      { name: 'Organisateur du mois', icon: Trophy, date: demoMonth(-1) },
+      { name: 'Voisine serviable', icon: Heart, date: demoMonth(-2) },
+      { name: 'Photographe officielle', icon: Camera, date: demoMonth(-3) },
     ],
     compatibleNeighbors: [
       { name: 'Thomas Martin', avatar: null, floor: 'Étage 2', compatibility: 85, commonInterests: ['Sport', 'Jeux vidéo'] },

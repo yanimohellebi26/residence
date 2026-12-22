@@ -7,6 +7,14 @@ export function demoDay(offset: number): Date {
   return day;
 }
 
+// Mois relatif au mois en cours, par exemple « Novembre 2026 ».
+export function demoMonth(offset: number): string {
+  const today = new Date();
+  const month = new Date(today.getFullYear(), today.getMonth() + offset, 1)
+    .toLocaleDateString('fr-FR', { month: 'long', year: 'numeric' });
+  return month.charAt(0).toUpperCase() + month.slice(1);
+}
+
 export function formatDay(day: Date): string {
   return day.toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' });
 }
