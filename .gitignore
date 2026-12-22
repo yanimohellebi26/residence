@@ -1,0 +1,30 @@
+# Dépendances
+node_modules/
+
+# Builds (Vite écrit dans frontend/build)
+build/
+dist/
+*.tsbuildinfo
+
+# Tests
+coverage/
+
+# Variables d'environnement et secrets
+.env
+.env.*
+!.env.example
+
+# Supabase CLI (état local)
+supabase/.temp/
+supabase/.branches/
+
+# Vercel
+.vercel/
+
+# Journaux
+*.log
+
+# Éditeurs et système
+.vscode/
+.idea/
+.DS_Store
