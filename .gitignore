@@ -15,8 +15,8 @@ coverage/
 !.env.example
 
 # Supabase CLI (état local)
-supabase/.temp/
-supabase/.branches/
+**/supabase/.temp/
+**/supabase/.branches/
 
 # Vercel
 .vercel/

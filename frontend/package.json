@@ -70,5 +70,8 @@
     "build": "vite build",
     "test": "vitest run",
     "lint": "eslint ."
+  },
+  "engines": {
+    "node": ">=22.18.0"
   }
 }
