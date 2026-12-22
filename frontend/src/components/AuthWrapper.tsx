@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React from 'react';
 import { LoginScreen } from './LoginScreen';
 import { SignupScreen } from './SignupScreen';
 import { useAuth } from '../contexts/AuthContext';
@@ -8,8 +8,7 @@ interface AuthWrapperProps {
 }
 
 export function AuthWrapper({ children }: AuthWrapperProps) {
-  const [showSignup, setShowSignup] = useState(false);
-  const { user, isLoading } = useAuth();
+  const { user, isLoading, authView, setAuthView } = useAuth();
 
   if (isLoading) {
     return (
@@ -23,10 +22,10 @@ export function AuthWrapper({ children }: AuthWrapperProps) {
   }
 
   if (!user) {
-    if (showSignup) {
-      return <SignupScreen />;
+    if (authView === 'signup') {
+      return <SignupScreen onSwitchToLogin={() => setAuthView('login')} />;
     }
-    return <LoginScreen onSwitchToSignup={() => setShowSignup(true)} />;
+    return <LoginScreen onSwitchToSignup={() => setAuthView('signup')} />;
   }
 
   return <>{children}</>;

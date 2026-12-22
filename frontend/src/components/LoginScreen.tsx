@@ -18,7 +18,7 @@ export function LoginScreen({ onSwitchToSignup }: LoginScreenProps) {
   const [error, setError] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   
-  const { signIn } = useAuth();
+  const { signIn, enterVisitorMode } = useAuth();
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -150,8 +150,16 @@ export function LoginScreen({ onSwitchToSignup }: LoginScreenProps) {
               Cette app permet aux étudiants de résidences universitaires de se connecter, 
               organiser des événements, échanger dans des forums et bien plus !
             </p>
-            <p className="text-xs text-blue-600 dark:text-blue-300">
-              💡 Utilisez n'importe quel email et mot de passe pour tester l'application
+            <Button
+              className="w-full"
+              onClick={enterVisitorMode}
+              disabled={isLoading}
+            >
+              <Eye className="w-4 h-4 mr-2" />
+              Explorer en visiteur
+            </Button>
+            <p className="text-xs text-blue-600 dark:text-blue-300 mt-2">
+              Sans compte, avec des données de démonstration.
             </p>
           </CardContent>
         </Card>

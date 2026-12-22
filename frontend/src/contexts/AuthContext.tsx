@@ -1,7 +1,8 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
 import { createClient } from '@supabase/supabase-js';
-import { projectId, publicAnonKey } from '../utils/supabase/info';
-import { apiClient } from '../utils/api';
+import { isSupabaseConfigured, projectId, publicAnonKey } from '../utils/supabase/info';
+import { apiClient, BACKEND_UNAVAILABLE } from '../utils/api';
+import { visitorSession, VISITOR_USER } from '../utils/visitorSession';
 
 interface User {
   id: string;
@@ -16,9 +17,16 @@ interface User {
   socialMedia?: any;
 }
 
+type AuthView = 'login' | 'signup';
+
 interface AuthContextType {
   user: User | null;
   isLoading: boolean;
+  isVisitor: boolean;
+  authView: AuthView;
+  setAuthView: (view: AuthView) => void;
+  enterVisitorMode: () => void;
+  exitVisitorMode: (nextView: AuthView) => void;
   signIn: (email: string, password: string) => Promise<{ error?: string }>;
   signUp: (email: string, password: string, userData: any) => Promise<{ error?: string }>;
   signOut: () => Promise<void>;
@@ -27,16 +35,25 @@ interface AuthContextType {
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
-const supabase = createClient(
-  `https://${projectId}.supabase.co`,
-  publicAnonKey
-);
+const supabase = isSupabaseConfigured
+  ? createClient(`https://${projectId}.supabase.co`, publicAnonKey)
+  : null;
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
-  const [user, setUser] = useState<User | null>(null);
+  const [sessionUser, setUser] = useState<User | null>(null);
   const [isLoading, setIsLoading] = useState(true);
+  const [isVisitor, setIsVisitor] = useState(visitorSession.isActive);
+  const [authView, setAuthView] = useState<AuthView>('login');
+
+  const user = isVisitor ? VISITOR_USER : sessionUser;
 
   useEffect(() => {
+    // Un visiteur n'ouvre aucune session, et sans base il n'y en a pas à lire.
+    if (isVisitor || !supabase) {
+      setIsLoading(false);
+      return;
+    }
+
     // Check for existing session
     const getSession = async () => {
       try {
@@ -69,7 +86,18 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     );
 
     return () => subscription.unsubscribe();
-  }, []);
+  }, [isVisitor]);
+
+  const enterVisitorMode = () => {
+    visitorSession.start();
+    setIsVisitor(true);
+  };
+
+  const exitVisitorMode = (nextView: AuthView) => {
+    visitorSession.stop();
+    setIsVisitor(false);
+    setAuthView(nextView);
+  };
 
   const loadUserProfile = async (userId: string, email: string) => {
     try {
@@ -89,8 +117,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   };
 
   const signIn = async (email: string, password: string) => {
+    if (!supabase) {
+      return { error: BACKEND_UNAVAILABLE };
+    }
+
     try {
-      const { data, error } = await supabase.auth.signInWithPassword({
+      const { error } = await supabase.auth.signInWithPassword({
         email,
         password,
       });
@@ -122,10 +154,16 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   };
 
   const signOut = async () => {
+    if (isVisitor) {
+      exitVisitorMode('login');
+      return;
+    }
+
     try {
-      await supabase.auth.signOut();
+      await supabase?.auth.signOut();
       apiClient.setAccessToken(null);
       setUser(null);
+      setAuthView('login');
     } catch (error) {
       console.error('Sign out error:', error);
     }
@@ -149,6 +187,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const value = {
     user,
     isLoading,
+    isVisitor,
+    authView,
+    setAuthView,
+    enterVisitorMode,
+    exitVisitorMode,
     signIn,
     signUp,
     signOut,

@@ -11,7 +11,11 @@ import { useAuth } from '../contexts/AuthContext';
 
 type SignupStep = 'residence' | 'profile' | 'validation';
 
-export function SignupScreen() {
+interface SignupScreenProps {
+  onSwitchToLogin?: () => void;
+}
+
+export function SignupScreen({ onSwitchToLogin }: SignupScreenProps) {
   const [currentStep, setCurrentStep] = useState<SignupStep>('residence');
   const [showPassword, setShowPassword] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
@@ -454,6 +458,13 @@ export function SignupScreen() {
               </Button>
             )}
           </>
+        )}
+
+        {onSwitchToLogin && (
+          <Button variant="ghost" className="w-full mt-4" onClick={onSwitchToLogin}>
+            <ArrowLeft className="w-4 h-4 mr-2" />
+            Retour à la connexion
+          </Button>
         )}
       </div>
     </div>

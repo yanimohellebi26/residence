@@ -1,6 +1,10 @@
-import { projectId, publicAnonKey } from './supabase/info';
+import { isSupabaseConfigured, projectId, publicAnonKey } from './supabase/info';
+import { visitorSession } from './visitorSession';
 
 const API_BASE_URL = `https://${projectId}.supabase.co/functions/v1/make-server-5f21c036`;
+
+export const BACKEND_UNAVAILABLE =
+  'Les comptes ne sont pas disponibles ici : aucune base n\'est configurée. Le mode visiteur, lui, fonctionne.';
 
 interface ApiResponse<T = any> {
   data?: T;
@@ -18,10 +22,18 @@ class ApiClient {
     endpoint: string,
     options: RequestInit = {}
   ): Promise<ApiResponse<T>> {
+    // Un visiteur ne lit ni n'écrit jamais dans la vraie base.
+    if (visitorSession.isActive()) {
+      return { error: 'Action indisponible en mode visiteur.' };
+    }
+    if (!isSupabaseConfigured) {
+      return { error: BACKEND_UNAVAILABLE };
+    }
+
     try {
-      const headers = {
+      const headers: Record<string, string> = {
         'Content-Type': 'application/json',
-        ...options.headers,
+        ...(options.headers as Record<string, string>),
       };
 
       if (this.accessToken) {
