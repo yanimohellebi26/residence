@@ -5,7 +5,7 @@ import { cors } from "hono/cors";
  * Règles d'accès de l'API, séparées de Deno et de Supabase pour être testées telles quelles.
  *
  * - Rien ne se lit sans compte, sauf la liste des noms de résidences (écran d'inscription), sans leur code.
- * - Événements, annonces et messages n'existent que dans une résidence, pour ses membres.
+ * - Événements, annonces, messages et photos n'existent que dans une résidence, pour ses membres.
  * - Le rôle de modérateur vient de la fiche de la résidence, jamais de ce que le client envoie.
  */
 export interface Store {
@@ -38,6 +38,9 @@ const PROFIL: Champs = { name: 60, floor: 20, room: 20, bio: 500 };
 const EVENEMENT: Champs = { title: 120, description: 2000, date: 40, time: 40, location: 120, category: 40 };
 const ANNONCE: Champs = { title: 120, content: 2000, category: 40 };
 const MESSAGE: Champs = { channel: 40, content: 2000 };
+/** Une photo est le nom d'un dessin de la bibliothèque de l'application : aucun fichier n'est envoyé. */
+const PHOTO: Champs = { image: 40, caption: 160 };
+const REPONSES = ["going", "maybe"];
 
 /** Ne garde que les champs prévus, en texte, à une longueur bornée. */
 function choisir(source: any, champs: Champs): Record<string, string> {
@@ -114,7 +117,10 @@ export function createApp({ store, auth, prefix }: { store: Store; auth: Auth; p
 
   app.put("/profile", connecte, async (c) => {
     const key = `user:${c.get("userId")}`;
-    const p = { ...((await store.get(key)) ?? {}), ...profil(await c.req.json()), updatedAt: maintenant() };
+    const envoi = await c.req.json();
+    const p = { ...((await store.get(key)) ?? {}), ...profil(envoi), updatedAt: maintenant() };
+    // Un champ facultatif envoyé vide est effacé ; le nom, lui, ne peut que changer.
+    for (const champ of ["floor", "room", "bio"]) if (envoi?.[champ] === "") delete p[champ];
     await store.set(key, p);
     return c.json({ profile: p });
   });
@@ -146,8 +152,22 @@ export function createApp({ store, auth, prefix }: { store: Store; auth: Auth; p
     return c.json({ message: "Demande envoyée aux modérateurs" });
   });
 
-  app.get("/residence/requests", connecte, membre, moderateur, async (c) =>
-    c.json({ requests: await store.getByPrefix(`pending:${c.get("residence").id}:`) }));
+  /** Ma résidence et ses membres, sans adresse email ni code d'accès. */
+  app.get("/residence", connecte, membre, async (c) => {
+    const { id, name, members, moderators } = c.get("residence");
+    const fiches = await Promise.all(members.map(async (userId) => ({
+      ...profil(await store.get(`user:${userId}`)),
+      id: userId,
+      isModerator: moderators.includes(userId),
+    })));
+    return c.json({ residence: { id, name }, members: fiches });
+  });
+
+  app.get("/residence/requests", connecte, membre, moderateur, async (c) => {
+    const demandes = await store.getByPrefix(`pending:${c.get("residence").id}:`);
+    const requests = await Promise.all(demandes.map(async (d) => ({ ...d, name: (await store.get(`user:${d.userId}`))?.name ?? "" })));
+    return c.json({ requests });
+  });
 
   app.post("/residence/requests/:userId/accept", connecte, membre, moderateur, async (c) => {
     const residence = c.get("residence"), nouveau = c.req.param("userId");
@@ -159,7 +179,7 @@ export function createApp({ store, auth, prefix }: { store: Store; auth: Auth; p
     return c.json({ message: "Membre ajouté" });
   });
 
-  /** Lire et publier dans sa résidence : même règle pour les trois types de contenu. */
+  /** Lire et publier dans sa résidence : même règle pour tous les types de contenu. */
   function contenu(chemin: string, type: string, champs: Champs, obligatoires: string[], initial: object = {}) {
     app.post(chemin, connecte, membre, async (c) => {
       const valeurs = choisir(await c.req.json(), champs);
@@ -171,11 +191,43 @@ export function createApp({ store, auth, prefix }: { store: Store; auth: Auth; p
   }
   const lire = (c: Context<Env>, type: string) => store.getByPrefix(`${type}:${c.get("residence").id}:`);
 
-  contenu("/events", "event", EVENEMENT, ["title", "date"], { participants: { interested: [], maybe: [], going: [] } });
-  contenu("/announcements", "announcement", ANNONCE, ["title", "content"], { likes: 0, comments: 0 });
+  contenu("/events", "event", EVENEMENT, ["title", "date"]);
+  contenu("/announcements", "announcement", ANNONCE, ["title", "content"], { likes: 0 });
   contenu("/messages", "message", MESSAGE, ["channel", "content"]);
-  app.get("/events", connecte, membre, async (c) => c.json({ events: await lire(c, "event") }));
-  app.get("/announcements", connecte, membre, async (c) => c.json({ announcements: await lire(c, "announcement") }));
+  contenu("/photos", "photo", PHOTO, ["image"]);
+
+  /**
+   * Réponse d'une personne à un contenu de sa résidence, au nom de son jeton.
+   * Une clé par personne : deux réponses simultanées ne s'écrasent pas.
+   */
+  function reponse(chemin: string, type: string, marque: string, lireValeur: (corps: any) => unknown) {
+    app.put(chemin, connecte, membre, async (c) => {
+      const residence = c.get("residence").id, id = c.req.param("id"), userId = c.get("userId");
+      const valeur = lireValeur(await c.req.json());
+      if (valeur === undefined) return c.json({ error: "Réponse inconnue" }, 400);
+      if (!(await store.get(`${type}:${residence}:${id}`))) return c.json({ error: "Contenu introuvable" }, 404);
+      const key = `${marque}:${residence}:${id}:${userId}`;
+      if (valeur) await store.set(key, { id, userId, valeur });
+      else await store.del(key);
+      return c.json({ ok: true });
+    });
+  }
+  reponse("/events/:id/answer", "event", "answer", ({ answer }) => (answer === null || REPONSES.includes(answer) ? answer : undefined));
+  reponse("/announcements/:id/like", "announcement", "like", ({ liked }) => (typeof liked === "boolean" ? liked : undefined));
+
+  app.get("/events", connecte, membre, async (c) => {
+    const [events, reponses] = [await lire(c, "event"), await lire(c, "answer")];
+    const qui = (id: string, valeur: string) => reponses.filter((r) => r.id === id && r.valeur === valeur).map((r) => r.userId);
+    return c.json({ events: events.map((e) => ({ ...e, participants: { going: qui(e.id, "going"), maybe: qui(e.id, "maybe") } })) });
+  });
+  app.get("/announcements", connecte, membre, async (c) => {
+    const [announcements, likes] = [await lire(c, "announcement"), await lire(c, "like")];
+    return c.json({ announcements: announcements.map((a) => {
+      const pour = likes.filter((l) => l.id === a.id);
+      return { ...a, likes: pour.length, liked: pour.some((l) => l.userId === c.get("userId")) };
+    }) });
+  });
+  app.get("/photos", connecte, membre, async (c) => c.json({ photos: await lire(c, "photo") }));
   app.get("/messages/:channel", connecte, membre, async (c) =>
     c.json({ messages: (await lire(c, "message")).filter((m) => m.channel === c.req.param("channel")) }));
 

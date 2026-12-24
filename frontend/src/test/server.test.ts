@@ -35,7 +35,7 @@ beforeEach(async () => {
 });
 
 describe('accès sans être membre', () => {
-  const lectures = ['/profile', '/events', '/announcements', '/messages/general', '/residence/requests'];
+  const lectures = ['/profile', '/events', '/announcements', '/messages/general', '/photos', '/residence', '/residence/requests'];
 
   it.each(lectures)('%s est fermé sans compte ou avec un faux jeton', async (chemin) => {
     expect((await appel('GET', chemin)).statut).toBe(401);
@@ -97,5 +97,51 @@ describe('contenus', () => {
     expect((await appel('POST', '/messages', 'lea', { channel: 'general' })).statut).toBe(400);
     const r = await app.request('/api/messages', { method: 'POST', headers: { Authorization: 'Bearer lea' }, body: '{' });
     expect(r.status).toBe(400);
+  });
+
+  it('la liste des membres ne donne ni email ni code d\'accès', async () => {
+    base.set('user:lea', { ...base.get('user:lea'), name: 'Léa', room: '12', email: 'lea@test.example' });
+    const { corps } = await appel('GET', '/residence', 'lea');
+    expect(corps.members).toEqual([{ id: 'lea', name: 'Léa', room: '12', isModerator: true }]);
+    expect(JSON.stringify(corps)).not.toMatch(/example|SECRET|rue du Test/);
+  });
+
+  it('un champ facultatif du profil s\'efface, pas le nom', async () => {
+    await appel('PUT', '/profile', 'lea', { name: 'Léa', bio: 'Bonjour' });
+    const { corps } = await appel('PUT', '/profile', 'lea', { name: '', bio: '' });
+    expect(corps.profile.name).toBe('Léa');
+    expect(corps.profile).not.toHaveProperty('bio');
+  });
+});
+
+describe('réponses et « j\'aime »', () => {
+  const evenement = async () => (await appel('GET', '/events', 'lea')).corps.events[0];
+
+  it('une personne a une seule réponse, modifiable et annulable', async () => {
+    const { id, participants } = await evenement();
+    expect(participants).toEqual({ going: [], maybe: [] });
+    await appel('PUT', `/events/${id}/answer`, 'lea', { answer: 'going' });
+    expect((await evenement()).participants).toEqual({ going: ['lea'], maybe: [] });
+    await appel('PUT', `/events/${id}/answer`, 'lea', { answer: 'maybe', userId: 'max' });
+    expect((await evenement()).participants).toEqual({ going: [], maybe: ['lea'] });
+    await appel('PUT', `/events/${id}/answer`, 'lea', { answer: null });
+    expect((await evenement()).participants).toEqual({ going: [], maybe: [] });
+  });
+
+  it('aimer deux fois ne compte qu\'une fois', async () => {
+    const { id } = (await appel('POST', '/announcements', 'lea', { title: 'Vélo', content: 'À vendre' })).corps.announcement;
+    await appel('PUT', `/announcements/${id}/like`, 'lea', { liked: true });
+    await appel('PUT', `/announcements/${id}/like`, 'lea', { liked: true });
+    expect((await appel('GET', '/announcements', 'lea')).corps.announcements[0]).toMatchObject({ likes: 1, liked: true });
+  });
+
+  it('refuse une réponse inconnue, un contenu absent ou d\'une autre résidence', async () => {
+    const { id } = await evenement();
+    await appel('POST', '/residence', 'noa', { name: 'Les Chênes', address: '2 rue du Test', code: 'CHENES' });
+    expect((await appel('PUT', `/events/${id}/answer`, 'lea', { answer: 'peut-être' })).statut).toBe(400);
+    expect((await appel('PUT', '/events/absent/answer', 'lea', { answer: 'going' })).statut).toBe(404);
+    expect((await appel('PUT', `/events/${id}/answer`, 'noa', { answer: 'going' })).statut).toBe(404);
+    expect((await appel('PUT', `/events/${id}/answer`, 'max', { answer: 'going' })).statut).toBe(403);
+    expect((await appel('PUT', `/events/${id}/answer`, undefined, { answer: 'going' })).statut).toBe(401);
   });
 });
