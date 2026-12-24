@@ -35,10 +35,10 @@ type Env = { Variables: { userId: string; residence: Residence } };
 type Champs = Record<string, number>;
 
 const PROFIL: Champs = { name: 60, floor: 20, room: 20, bio: 500 };
-const EVENEMENT: Champs = { title: 120, description: 2000, date: 40, time: 40, location: 120, category: 40 };
-const ANNONCE: Champs = { title: 120, content: 2000, category: 40 };
-const MESSAGE: Champs = { channel: 40, content: 2000 };
-/** Une photo est le nom d'un dessin de la bibliothèque de l'application : aucun fichier n'est envoyé. */
+const EVENEMENT: Champs = { title: 120, description: 2000, date: 40, time: 40, location: 120, category: 40, image: 40 };
+const ANNONCE: Champs = { title: 120, content: 2000, category: 40, image: 40 };
+const MESSAGE: Champs = { channel: 40, content: 2000, machine: 10, status: 10, until: 40 };
+/** Une photo est le nom d'une image de la bibliothèque de l'application : aucun fichier n'est envoyé. */
 const PHOTO: Champs = { image: 40, caption: 160 };
 const REPONSES = ["going", "maybe"];
 

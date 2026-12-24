@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
-import { Door } from '../components/Door';
-import { RoomHeader } from '../components/RoomHeader';
-import { LandingScene, LaundryScene } from '../components/scenes';
+import { Avatar } from '../components/Avatar';
+import { Laundry } from '../components/Laundry';
+import { PageTitle } from '../components/PageTitle';
 import { useResidence } from '../contexts/ResidenceContext';
-import { CHANNELS } from '../data/channels';
+import { CHANNELS, LAUNDRY } from '../data/channels';
 import { since } from '../utils/dates';
 import { address } from '../utils/floors';
 import { linkTo } from '../utils/router';
@@ -15,7 +15,7 @@ export function ForumScreen({ channel }: { channel: string }) {
   const thread = useRef<HTMLOListElement>(null);
   const current = CHANNELS.find((c) => c.id === channel) ?? CHANNELS.find((c) => c.id === 'general')!;
   const messages = data.messages.filter((m) => m.channel === current.id);
-  const laundry = current.id === 'laverie';
+  const laundry = current.id === LAUNDRY;
 
   // Le dernier message reste visible, comme au bas d'une conversation.
   useEffect(() => {
@@ -34,22 +34,18 @@ export function ForumScreen({ channel }: { channel: string }) {
 
   return (
     <>
-      <RoomHeader
-        room={laundry ? 'laverie' : 'forum'}
-        title="Forum"
-        place={laundry ? 'Dans la laverie, au sous-sol' : 'Sur les paliers, un salon par étage'}
-        scene={laundry ? <LaundryScene /> : <LandingScene />}
-      />
+      <PageTitle title={laundry ? 'Laverie' : 'Forum'} note={laundry && 'L’état des machines est donné par les résidents, il n’y a pas de capteur.'} />
+      {laundry && <Laundry reporting />}
 
       <div className="forum">
-        <ul className="lift" aria-label="Salons">
+        <ul className="channels" aria-label="Salons">
           {CHANNELS.map((c) => {
             const last = data.messages.filter((m) => m.channel === c.id).at(-1);
             return (
               <li key={c.id}>
                 <a {...linkTo(`/forum/${c.id}`)} aria-label={c.name} aria-current={c.id === current.id ? 'true' : undefined}>
-                  <span className="lift-button" aria-hidden="true">{c.button}</span>
-                  <span className="lift-name">{c.name}<span className="lift-last">{last?.content ?? 'Aucun message'}</span></span>
+                  <strong>{c.name}</strong>
+                  <span className="clip muted">{last?.content ?? 'Aucun message'}</span>
                 </a>
               </li>
             );
@@ -64,9 +60,9 @@ export function ForumScreen({ channel }: { channel: string }) {
               const author = resident(message.authorId);
               return (
                 <li key={message.id} data-mine={message.authorId === data.me || undefined}>
-                  <Door resident={author} />
+                  <Avatar resident={author} />
                   <div>
-                    <p className="message-head"><strong>{author.name}</strong> <span className="meta">{address(author)}, {since(message.createdAt)}</span></p>
+                    <p className="message-head"><strong>{author.name}</strong> <span className="muted">{address(author)}, {since(message.createdAt)}</span></p>
                     <p className="message-text">{message.content}</p>
                   </div>
                 </li>
@@ -75,8 +71,8 @@ export function ForumScreen({ channel }: { channel: string }) {
           </ol>
           <form className="composer" onSubmit={send}>
             <label className="sr-only" htmlFor="message">Votre message, {current.name}</label>
-            <input id="message" value={draft} onChange={(e) => setDraft(e.target.value)} maxLength={2000} autoComplete="off" placeholder="Écrire aux voisins" />
-            <button type="submit" className="button" disabled={busy}>Envoyer</button>
+            <input id="message" value={draft} onChange={(e) => setDraft(e.target.value)} maxLength={2000} autoComplete="off" placeholder="Votre message" />
+            <button type="submit" className="button button-main" disabled={busy}>Envoyer</button>
           </form>
         </section>
       </div>

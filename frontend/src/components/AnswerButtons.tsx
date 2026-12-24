@@ -3,7 +3,7 @@ import { useResidence } from '../contexts/ResidenceContext';
 import type { Answer, ResidenceEvent } from '../data/types';
 
 const CHOICES: { id: Answer; label: string }[] = [
-  { id: 'going', label: 'J’y serai' },
+  { id: 'going', label: 'J’y vais' },
   { id: 'maybe', label: 'Peut-être' },
 ];
 
@@ -18,7 +18,7 @@ export function AnswerButtons({ event }: { event: ResidenceEvent }) {
           <button
             key={id}
             type="button"
-            className="answer"
+            className={id === 'going' ? 'button button-main' : 'button'}
             aria-pressed={chosen}
             onClick={() => run(store.answerEvent(event.id, chosen ? null : id))}
           >

@@ -1,0 +1,112 @@
+{
+  "affiche-jeux": {
+    "alt": "Affiche de la soirée jeux : salon commun, 20 h, ramenez vos jeux",
+    "width": 1200,
+    "height": 1697,
+    "title": "160409 Spielesammlung 07 (photo de l’affiche, mise en page avec Canva)",
+    "author": "Achim Raschka",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "source": "https://commons.wikimedia.org/wiki/File:160409_Spielesammlung_07.jpg",
+    "poster": true
+  },
+  "crepes": {
+    "alt": "Trois poêles sur une cuisinière et une pile de crêpes",
+    "width": 1200,
+    "height": 849,
+    "title": "Making Of Crepes",
+    "author": "Tatu Kosonen",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Making_Of_Crepes.jpg"
+  },
+  "projection": {
+    "alt": "Un film projeté sur le mur d’une pièce sombre, avec un canapé",
+    "width": 1200,
+    "height": 861,
+    "title": "Projection-screen-home2",
+    "author": "Auteur non indiqué",
+    "license": "Domaine public",
+    "source": "https://commons.wikimedia.org/wiki/File:Projection-screen-home2.jpg"
+  },
+  "reparation": {
+    "alt": "Une main tient une chambre à air devant une roue de vélo",
+    "width": 1200,
+    "height": 909,
+    "title": "Changing an inner tube - Slightly inflating the new tube (2)",
+    "author": "Fanny Schertzer",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Changing_an_inner_tube_-_Slightly_inflating_the_new_tube_(2).jpg"
+  },
+  "perceuse": {
+    "alt": "Une perceuse sans fil rouge posée sur une table en bois",
+    "width": 1200,
+    "height": 1600,
+    "title": "Cordless electric (screw) drill",
+    "author": "Fructibus",
+    "license": "CC0",
+    "licenseUrl": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+    "source": "https://commons.wikimedia.org/wiki/File:Cordless_electric_(screw)_drill.jpg"
+  },
+  "velo": {
+    "alt": "Un vélo noir avec porte-bagages contre un mur",
+    "width": 1200,
+    "height": 675,
+    "title": "Vittorio touring bike 2014",
+    "author": "Mpotse",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Vittorio_touring_bike_2014.jpg"
+  },
+  "chat": {
+    "alt": "Un chat roux allongé dans un escalier",
+    "width": 1200,
+    "height": 803,
+    "title": "Gillie and the catnip ball (445479276)",
+    "author": "Dwight Sipler from Stow, MA, USA",
+    "license": "CC BY 2.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/2.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Gillie_and_the_catnip_ball_(445479276).jpg"
+  },
+  "jeux": {
+    "alt": "Un plateau de jeu sur une table basse, un joueur en face",
+    "width": 1200,
+    "height": 900,
+    "title": "Beowulf board game",
+    "author": "JIP",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Beowulf_board_game.jpg"
+  },
+  "table": {
+    "alt": "Des jeux de société étalés sur une table",
+    "width": 1200,
+    "height": 808,
+    "title": "160409 Spielesammlung 07",
+    "author": "Achim Raschka",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "source": "https://commons.wikimedia.org/wiki/File:160409_Spielesammlung_07.jpg"
+  },
+  "toit": {
+    "alt": "Des toits de maisons et un grand immeuble derrière",
+    "width": 1200,
+    "height": 800,
+    "title": "Résidence universitaire Jean-Zay à Antony le 30 mars 2015 - 45",
+    "author": "Lionel Allorge",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+    "source": "https://commons.wikimedia.org/wiki/File:R%C3%A9sidence_universitaire_Jean-Zay_%C3%A0_Antony_le_30_mars_2015_-_45.jpg"
+  },
+  "facade": {
+    "alt": "La résidence vue depuis la pelouse",
+    "width": 1200,
+    "height": 800,
+    "title": "Résidence universitaire Jean-Zay à Antony le 30 mars 2015 - 52",
+    "author": "Lionel Allorge",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+    "source": "https://commons.wikimedia.org/wiki/File:R%C3%A9sidence_universitaire_Jean-Zay_%C3%A0_Antony_le_30_mars_2015_-_52.jpg"
+  }
+}

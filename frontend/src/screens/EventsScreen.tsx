@@ -1,15 +1,15 @@
+import { ArrowLeft, Clock, MapPin } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
 import { AnswerButtons } from '../components/AnswerButtons';
-import { upcoming } from '../components/Building';
-import { Door, Doors } from '../components/Door';
+import { Avatar } from '../components/Avatar';
+import { EventRow } from '../components/EventRow';
 import { focusFirstError, readForm, SelectField, TextArea, TextField } from '../components/Field';
-import { eventPicture, Picture } from '../components/pictures';
-import { RoomHeader } from '../components/RoomHeader';
-import { LoungeScene } from '../components/scenes';
+import { PageTitle } from '../components/PageTitle';
+import { LIBRARY, Photo } from '../components/Photo';
 import { useResidence } from '../contexts/ResidenceContext';
 import { EVENT_CATEGORIES } from '../data/channels';
-import type { ResidenceEvent } from '../data/types';
-import { dayKey, dayLabel, demoDay, today, weekday, when } from '../utils/dates';
+import type { Resident, ResidenceEvent } from '../data/types';
+import { dayKey, dayLabel, demoDay, hour, today, upcoming, weekday } from '../utils/dates';
 import { address } from '../utils/floors';
 import { linkTo, navigate } from '../utils/router';
 
@@ -25,42 +25,52 @@ export function EventsScreen({ detail }: { detail: string }) {
   const open = data.events.find((e) => e.id === detail);
   const creating = detail === NEW;
   // Sur grand écran, le panneau de droite montre toujours quelque chose.
-  const beside = open ?? shown[0];
+  const beside = open ?? shown[0] ?? next[0];
+  const current = creating ? undefined : beside?.id;
 
   return (
-    <>
-      <RoomHeader room="evenements" title="Événements" place="Dans le salon commun, au 1er étage" scene={<LoungeScene />}>
-        {!creating && <a className="button button-ink" {...linkTo('/evenements/nouveau')}>Créer un événement</a>}
-      </RoomHeader>
+    <div className="events" data-open={creating || open ? true : undefined}>
+      <div className="events-list">
+        <PageTitle title="Événements">
+          {!creating && <a className="button" {...linkTo('/evenements/nouveau')}>Créer un événement</a>}
+        </PageTitle>
+        <DayStrip events={next} day={day} onPick={setDay} />
 
-      <DayStrip events={next} day={day} onPick={setDay} />
-
-      <div className="split" data-open={creating || open ? true : undefined}>
-        <section className="split-list" aria-labelledby="liste">
-          <h2 id="liste">{day ? dayLabel(day) : 'À venir'}</h2>
-          {shown.length === 0 && (
-            <p className="empty">
-              Aucun événement prévu pour cette date. <a {...linkTo('/evenements/nouveau')}>Proposer quelque chose</a>
-            </p>
-          )}
-          <EventList events={shown} current={creating ? undefined : beside?.id} />
-          {!day && past.length > 0 && (
-            <details className="past">
-              <summary>Événements passés ({past.length})</summary>
-              <EventList events={past} current={open?.id} />
-            </details>
-          )}
-        </section>
-
-        <div className="split-detail">
-          {creating ? <EventForm key={day} day={day} /> : beside && <EventDetail event={beside} chosen={beside === open} />}
-        </div>
+        {day && (
+          <p className="picked">
+            <strong>{dayLabel(day)}</strong>
+            <button type="button" className="text-button" onClick={() => setDay(null)}>Voir tous les jours</button>
+          </p>
+        )}
+        {shown.length === 0 && (
+          <p className="empty">
+            {day ? 'Aucun événement prévu pour cette date.' : 'Aucun événement à venir.'} <a {...linkTo('/evenements/nouveau')}>En proposer un</a>
+          </p>
+        )}
+        {[...new Set(shown.map((e) => e.date))].map((date) => (
+          <section key={date} className="event-day" aria-label={dayLabel(date)}>
+            {!day && <h2>{dayLabel(date)}</h2>}
+            <ul className="rows">
+              {shown.filter((e) => e.date === date).map((event) => <EventRow key={event.id} event={event} current={event.id === current} />)}
+            </ul>
+          </section>
+        ))}
+        {!day && past.length > 0 && (
+          <details className="past">
+            <summary>Événements passés ({past.length})</summary>
+            <ul className="rows">{past.map((event) => <EventRow key={event.id} event={event} dated current={event.id === current} />)}</ul>
+          </details>
+        )}
       </div>
-    </>
+
+      <div className="events-detail">
+        {creating ? <EventForm key={day} day={day} /> : beside && <EventDetail key={beside.id} event={beside} chosen={beside === open} />}
+      </div>
+    </div>
   );
 }
 
-/** Les quatorze prochains jours ; un point allumé signale un événement. */
+/** Les quatorze prochains jours ; un point signale un événement. */
 function DayStrip({ events, day, onPick }: { events: ResidenceEvent[]; day: string | null; onPick: (day: string | null) => void }) {
   const days = Array.from({ length: DAYS }, (_, i) => demoDay(i));
   return (
@@ -80,53 +90,49 @@ function DayStrip({ events, day, onPick }: { events: ResidenceEvent[]; day: stri
   );
 }
 
-function EventList({ events, current }: { events: ResidenceEvent[]; current?: string }) {
-  const { data } = useResidence();
-  return (
-    <ul className="event-list">
-      {events.map((event) => (
-        <li key={event.id}>
-          <a {...linkTo(`/evenements/${event.id}`)} aria-current={event.id === current ? 'true' : undefined}>
-            <Picture name={eventPicture(event.category)} />
-            <span className="event-line">
-              <strong>{event.title}</strong>
-              <span>{when(event)}{event.location && `, ${event.location.charAt(0).toLowerCase()}${event.location.slice(1)}`}</span>
-              <span className="event-count">
-                {event.participants.going.length} {event.participants.going.length > 1 ? 'voisins' : 'voisin'}
-                {event.participants.going.includes(data.me) && ', dont vous'}
-              </span>
-            </span>
-          </a>
-        </li>
-      ))}
-    </ul>
-  );
-}
-
 function EventDetail({ event, chosen }: { event: ResidenceEvent; chosen: boolean }) {
   const { resident } = useResidence();
   const author = resident(event.authorId);
   const going = event.participants.going.map(resident);
   const maybe = event.participants.maybe.map(resident);
   const over = event.date < today();
+  const poster = !!event.image && LIBRARY[event.image]?.poster;
   return (
-    <article className="event" aria-labelledby="event-title">
-      {chosen && <a className="back" {...linkTo('/evenements')}>Tous les événements</a>}
-      <div className="event-picture"><Picture name={eventPicture(event.category)} /></div>
-      <h2 id="event-title">{event.title}</h2>
-      <p className="event-when">{when(event)}{event.location && <><br />{event.location}</>}</p>
-      {!over && <AnswerButtons event={event} />}
-      {event.description && <p>{event.description}</p>}
-      <p className="person">
-        <Door resident={author} />
-        <span>Organisé par {author.name}<br /><span className="meta">{address(author)}</span></span>
-      </p>
-      <dl className="who">
-        <dt>{over ? 'Y étaient' : 'Viennent'} ({going.length})</dt>
-        <dd>{going.length ? <Doors residents={going} /> : 'Personne pour l’instant.'}</dd>
-        {!over && maybe.length > 0 && <><dt>Peut-être ({maybe.length})</dt><dd><Doors residents={maybe} /></dd></>}
-      </dl>
+    <article className="event" data-poster={poster || undefined} aria-labelledby="event-title">
+      {chosen && <a className="back" {...linkTo('/evenements')}><ArrowLeft aria-hidden="true" /> Tous les événements</a>}
+      {event.image && <div className="event-image"><Photo name={event.image} described sizes={poster ? '(min-width: 64rem) 17rem, 60vw' : '(min-width: 64rem) 44rem, 100vw'} eager /></div>}
+      <div className="event-main">
+        <h2 id="event-title">{event.title}</h2>
+        <ul className="facts">
+          <li><Clock aria-hidden="true" /> {dayLabel(event.date)}{event.time && `, ${hour(event.time)}`}</li>
+          {event.location && <li><MapPin aria-hidden="true" /> {event.location}</li>}
+        </ul>
+        {!over && <AnswerButtons event={event} />}
+        <div className="event-about">
+          {event.description && <p>{event.description}</p>}
+          <p className="muted">Organisé par {author.name}{address(author) && `, ${address(author).toLowerCase()}`}</p>
+        </div>
+      </div>
+      <section className="event-people">
+        <h3>{over ? 'Y étaient' : 'Viennent'} ({going.length})</h3>
+        {going.length ? <People residents={going} /> : <p className="muted">Personne pour l’instant.</p>}
+        {!over && maybe.length > 0 && <><h3>Peut-être ({maybe.length})</h3><People residents={maybe} /></>}
+      </section>
     </article>
+  );
+}
+
+function People({ residents }: { residents: Resident[] }) {
+  const { data } = useResidence();
+  return (
+    <ul className="people">
+      {residents.map((r) => (
+        <li key={r.id}>
+          <Avatar resident={r} />
+          <span>{r.name}{r.id === data.me && ' (vous)'}{r.room && <span className="muted">Chambre {r.room}</span>}</span>
+        </li>
+      ))}
+    </ul>
   );
 }
 
@@ -150,7 +156,7 @@ function EventForm({ day }: { day: string | null }) {
     const id = await run(store.createEvent({
       title: read('title'), date: read('date'), time: read('time'), category: read('category'),
       location: read('location'), description: read('description'),
-    }), 'Événement créé. Vous êtes sur la liste.');
+    }), 'Événement créé.');
     setBusy(false);
     if (id !== null) navigate(id ? `/evenements/${id}` : '/evenements');
   };
@@ -165,11 +171,11 @@ function EventForm({ day }: { day: string | null }) {
       </div>
       <div className="field-row">
         <TextField label="Lieu" name="location" maxLength={120} defaultValue="Salon commun" />
-        <SelectField label="Genre" name="category" options={EVENT_CATEGORIES} />
+        <SelectField label="Catégorie" name="category" options={EVENT_CATEGORIES} />
       </div>
-      <TextArea label="Ce qu’il faut savoir" name="description" maxLength={2000} />
+      <TextArea label="Description" name="description" maxLength={2000} />
       <p className="pair">
-        <button type="submit" className="button" disabled={busy}>Créer l’événement</button>
+        <button type="submit" className="button button-main" disabled={busy}>Créer l’événement</button>
         <a className="button button-quiet" {...linkTo('/evenements')}>Annuler</a>
       </p>
     </form>

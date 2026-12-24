@@ -2,15 +2,13 @@
 
 [![CI](https://github.com/yanimohellebi26/residence/actions/workflows/ci.yml/badge.svg)](https://github.com/yanimohellebi26/residence/actions/workflows/ci.yml)
 
-Résidence relie les voisins d'un même immeuble étudiant : événements, annonces, forum, photos et classement.
+Résidence est l'application d'une résidence étudiante : ce qui se passe ce soir, les coupures d'eau, les machines à laver libres, les annonces, le forum et les photos.
 
-![L'immeuble en coupe : chaque pièce est un écran de l'application](docs/captures/immeuble.webp)
+![Accueil : alerte, soirée du jour et état de la laverie](docs/captures/accueil.webp)
 
-L'application est un immeuble vu en coupe, la nuit. Chaque écran est une pièce : le forum sur les paliers, les événements dans le salon, les annonces dans le hall, le classement aux boîtes aux lettres. L'immeuble sert de menu et la pièce où l'on se trouve reste allumée. Un voisin n'a pas de photo de profil mais une porte, à la couleur de son étage et au numéro de sa chambre.
+![Événements : liste par jour et fiche d'un événement](docs/captures/evenements.webp)
 
-| Événements | Photos |
-|---|---|
-| ![Liste des événements et détail d'une soirée](docs/captures/evenements.webp) | ![Photos accrochées dans l'escalier](docs/captures/photos.webp) |
+L'état des machines vient des résidents, sans capteur : lancer une machine envoie un message dans le salon « Laverie », et elle redevient libre à l'heure de fin.
 
 ## Lancer le projet
 
@@ -29,10 +27,10 @@ Aucune clé n'est nécessaire : « Explorer en visiteur » ouvre l'application.
 
 ## Mode visiteur
 
-Tout ce qui se clique agit : créer un événement et y répondre, publier et aimer une annonce, écrire sur le forum, accrocher une photo de la bibliothèque, modifier son profil, remettre une clé à une nouvelle personne. Le classement est recalculé à chaque action.
+Tout ce qui se clique agit : créer un événement et y répondre, publier et aimer une annonce, écrire sur le forum, lancer une machine à laver, ajouter une photo de la bibliothèque, modifier son profil, accepter une nouvelle personne. Le classement est recalculé à chaque action.
 
 - Les données vivent dans le `sessionStorage` de l'onglet. « Remettre la démonstration à zéro » retrouve l'état de départ, « Quitter » efface tout.
-- Aucun appel réseau : le client Supabase est fermé et le client d'API refuse tout appel. Les polices et les dessins font partie du projet.
+- Aucun appel réseau : le client Supabase est fermé et le client d'API refuse tout appel. La police et les photos font partie du projet.
 - Les personnes sont inventées et les dates se calculent par rapport au jour de la visite.
 
 ## Comptes (facultatif)
@@ -61,7 +59,7 @@ Les écrans (`src/screens`) ne savent pas d'où viennent les données. Ils appel
 ## Limites
 
 - Au 24 décembre 2026, le projet Supabase d'origine est en pause : les comptes sont fermés sur la démonstration. Le parcours d'un compte est testé avec une API simulée, pas avec une vraie base.
-- L'application n'envoie pas de fichiers : les photos se choisissent parmi onze dessins.
+- L'application n'envoie pas de fichiers : les photos se choisissent dans une petite bibliothèque.
 - On ne peut pas encore supprimer un contenu publié.
 
 ## Déployer
@@ -72,4 +70,4 @@ Les écrans (`src/screens`) ne savent pas d'où viennent les données. Ils appel
 
 [MIT](LICENSE)
 
-Les dessins sont originaux. La police [Sofia Sans](https://github.com/lettersoup/Sofia-Sans) est sous licence SIL Open Font.
+Les photos viennent de Wikimedia Commons et gardent leur licence : auteurs et sources sont dans `frontend/src/data/photos.json`, affichés à l'adresse `/credits`. La police Wix Madefor Text est sous licence SIL Open Font.

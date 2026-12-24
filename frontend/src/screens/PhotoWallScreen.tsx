@@ -1,9 +1,7 @@
 import { useState, type FormEvent } from 'react';
-import { Door } from '../components/Door';
 import { readForm, TextField } from '../components/Field';
-import { Picture, PICTURES } from '../components/pictures';
-import { RoomHeader } from '../components/RoomHeader';
-import { StairwellScene } from '../components/scenes';
+import { PageTitle } from '../components/PageTitle';
+import { LIBRARY, Photo } from '../components/Photo';
 import { useResidence } from '../contexts/ResidenceContext';
 import { since } from '../utils/dates';
 import { linkTo, navigate } from '../utils/router';
@@ -12,23 +10,23 @@ export function PhotoWallScreen({ adding }: { adding: boolean }) {
   const { data, resident } = useResidence();
   return (
     <>
-      <RoomHeader room="photos" title="Photos" place="Accrochées dans la cage d’escalier" scene={<StairwellScene />}>
-        {!adding && <a className="button button-ink" {...linkTo('/photos/ajouter')}>Accrocher une photo</a>}
-      </RoomHeader>
+      <PageTitle title="Photos">
+        {!adding && <a className="button" {...linkTo('/photos/ajouter')}>Ajouter une photo</a>}
+      </PageTitle>
 
       {adding && <PhotoForm />}
 
-      {data.photos.length === 0 && <p className="empty">Le mur est vide. <a {...linkTo('/photos/ajouter')}>Accrocher la première photo</a></p>}
-      <ul className="stairwell">
+      {data.photos.length === 0 && <p className="empty">Aucune photo pour l’instant. <a {...linkTo('/photos/ajouter')}>Ajouter la première</a></p>}
+      <ul className="wall">
         {data.photos.map((photo) => {
           const author = resident(photo.authorId);
           return (
             <li key={photo.id}>
               <figure>
-                <div className="frame"><Picture name={photo.image} described /></div>
+                <Photo name={photo.image} described sizes="(min-width: 64rem) 24rem, 100vw" />
                 <figcaption>
-                  <Door resident={author} size="small" />
-                  <span>{photo.caption && <strong>{photo.caption}</strong>}<span className="meta">{author.name}, {since(photo.createdAt)}</span></span>
+                  {photo.caption && <strong>{photo.caption}</strong>}
+                  <span className="muted">{author.name}, {since(photo.createdAt)}</span>
                 </figcaption>
               </figure>
             </li>
@@ -49,29 +47,29 @@ function PhotoForm() {
     e.preventDefault();
     if (!image) return setMissing(true);
     setBusy(true);
-    const id = await run(store.addPhoto({ image, caption: readForm(e.currentTarget)('caption') }), 'Photo accrochée dans l’escalier.');
+    const id = await run(store.addPhoto({ image, caption: readForm(e.currentTarget)('caption') }), 'Photo ajoutée.');
     setBusy(false);
     if (id !== null) navigate('/photos');
   };
 
   return (
     <form className="panel" onSubmit={submit} noValidate aria-labelledby="nouvelle-photo">
-      <h2 id="nouvelle-photo">Accrocher une photo</h2>
+      <h2 id="nouvelle-photo">Ajouter une photo</h2>
       <fieldset className="library">
         <legend>Choisissez dans la bibliothèque. L’application n’envoie aucun fichier de votre appareil.</legend>
-        {Object.entries(PICTURES).map(([name, { label }]) => (
+        {Object.entries(LIBRARY).filter(([, { poster }]) => !poster).map(([name, { alt }]) => (
           <label key={name}>
             <input type="radio" name="image" value={name} checked={image === name} onChange={() => { setImage(name); setMissing(false); }} />
-            <Picture name={name} />
-            <span className="sr-only">{label}</span>
+            <Photo name={name} sizes="9rem" />
+            <span className="sr-only">{alt}</span>
           </label>
         ))}
       </fieldset>
-      {missing && <p className="field-error" role="alert">Choisissez une image à accrocher.</p>}
+      {missing && <p className="field-error" role="alert">Choisissez une image.</p>}
       <TextField label="Légende" name="caption" maxLength={160} />
       <p className="pair">
-        <button type="submit" className="button" disabled={busy}>Accrocher la photo</button>
-        <a className="button button-quiet" {...linkTo('/photos')}>Annuler</a>
+        <button type="submit" className="button button-main" disabled={busy}>Ajouter la photo</button>
+        <a className="button" {...linkTo('/photos')}>Annuler</a>
       </p>
     </form>
   );

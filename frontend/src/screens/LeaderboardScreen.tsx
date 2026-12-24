@@ -1,7 +1,6 @@
 import { useState } from 'react';
-import { Door } from '../components/Door';
-import { RoomHeader } from '../components/RoomHeader';
-import { MailboxScene } from '../components/scenes';
+import { Avatar } from '../components/Avatar';
+import { PageTitle } from '../components/PageTitle';
 import { useResidence } from '../contexts/ResidenceContext';
 import { POINTS, ranked, tallies, type Criterion } from '../data/ranking';
 import { address } from '../utils/floors';
@@ -12,7 +11,6 @@ const CRITERIA: { id: Criterion; label: string; unit: [string, string] }[] = [
   { id: 'going', label: 'Présence', unit: ['présence', 'présences'] },
   { id: 'messages', label: 'Forum', unit: ['message', 'messages'] },
 ];
-const MAX_LETTERS = 5;
 
 export function LeaderboardScreen() {
   const { data, resident } = useResidence();
@@ -20,14 +18,13 @@ export function LeaderboardScreen() {
   const [selected, setSelected] = useState(data.me);
   const { unit } = CRITERIA.find((c) => c.id === criterion)!;
   const rows = ranked(tallies(data), criterion);
-  const best = Math.max(1, rows[0]?.[criterion] ?? 0);
   const amount = (n: number) => `${n} ${unit[n > 1 ? 1 : 0]}`;
   const person = resident(selected);
   const tally = rows.find((r) => r.id === selected);
 
   return (
     <>
-      <RoomHeader room="classement" title="Classement" place="Aux boîtes aux lettres, au rez-de-chaussée" scene={<MailboxScene />} />
+      <PageTitle title="Classement" />
 
       <div className="filters" role="group" aria-label="Classer par">
         {CRITERIA.map(({ id, label }) => (
@@ -35,18 +32,16 @@ export function LeaderboardScreen() {
         ))}
       </div>
 
-      <div className="mail">
-        <ol className="boxes">
+      <div className="board">
+        <ol className="ranks">
           {rows.map((row) => {
             const who = resident(row.id);
-            const letters = Math.ceil((row[criterion] / best) * MAX_LETTERS);
             return (
               <li key={row.id}>
-                <button type="button" className="box" aria-pressed={selected === row.id} onClick={() => setSelected(row.id)}>
-                  <span className="letters" aria-hidden="true">{Array.from({ length: letters }, (_, i) => <i key={i} />)}</span>
-                  <span className="slot" aria-hidden="true" />
-                  <span className="box-label"><strong>{who.name}</strong>{row.id === data.me && ' (vous)'}</span>{' '}
-                  <span className="box-score">{row.rank === 1 ? '1er' : `${row.rank}e`}, {amount(row[criterion])}</span>
+                <button type="button" className="rank" aria-pressed={selected === row.id} onClick={() => setSelected(row.id)}>
+                  <Avatar resident={who} />
+                  <span><strong>{who.name}</strong>{row.id === data.me && ' (vous)'}</span>{' '}
+                  <span className="muted">{row.rank === 1 ? '1er' : `${row.rank}e`}, {amount(row[criterion])}</span>
                 </button>
               </li>
             );
@@ -54,11 +49,11 @@ export function LeaderboardScreen() {
         </ol>
 
         <section className="resident" aria-labelledby="voisin" aria-live="polite">
-          <Door resident={person} size="large" />
+          <Avatar resident={person} size="large" />
           <h2 id="voisin">{person.name}</h2>
-          <p className="meta">{address(person)}{person.isModerator && <><br />Modère la résidence</>}</p>
+          <p className="muted">{address(person)}{person.isModerator && <><br />Modère la résidence</>}</p>
           {person.bio && <p>{person.bio}</p>}
-          {!!person.interests?.length && <p className="meta">{person.interests.join(', ')}</p>}
+          {!!person.interests?.length && <p className="muted">{person.interests.join(', ')}</p>}
           {tally && (
             <dl className="points">
               <dt>Événements organisés</dt><dd>{tally.organised}</dd>
@@ -71,7 +66,7 @@ export function LeaderboardScreen() {
           )}
         </section>
       </div>
-      <p className="meta rule">
+      <p className="muted rule">
         Un événement organisé vaut {POINTS.organised} points. Une présence, une annonce ou une photo, {POINTS.going}. Un message, {POINTS.messages}.
       </p>
     </>

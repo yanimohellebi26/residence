@@ -45,10 +45,10 @@ describe('session', () => {
 
     render(<App />);
 
-    expect(await screen.findByText('Les Tilleuls')).toBeTruthy();
-    expect(screen.getByText('Connecté : Léa')).toBeTruthy();
+    expect(await screen.findAllByText('Les Tilleuls')).not.toHaveLength(0);
+    expect(within(screen.getByRole('region', { name: 'Compte' })).getByText('Léa')).toBeTruthy();
     expect(screen.queryByRole('region', { name: 'Mode visiteur' })).toBeNull();
-    expect(screen.queryByText('Soirée jeux de société')).toBeNull();
+    expect(screen.queryByText('Soirée jeux')).toBeNull();
   });
 
   it('publie par l\'API, avec le jeton du compte, puis relit la liste', async () => {
@@ -95,7 +95,7 @@ describe('session', () => {
     const user = userEvent.setup();
     render(<App />);
 
-    await user.click(await screen.findByRole('button', { name: 'Demander la clé de Les Tilleuls' }));
+    await user.click(await screen.findByRole('button', { name: 'Demander à rejoindre Les Tilleuls' }));
     expect(await screen.findByText(/Demande envoyée à Les Tilleuls/)).toBeTruthy();
   });
 

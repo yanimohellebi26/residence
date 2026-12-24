@@ -93,6 +93,12 @@ describe('contenus', () => {
     expect(corps.announcement).not.toHaveProperty('admin');
   });
 
+  it('garde l\'état d\'une machine envoyé avec un message de la laverie', async () => {
+    const until = '2027-01-10T18:00:00.000Z';
+    await appel('POST', '/messages', 'lea', { channel: 'laverie', content: 'Lave-linge 1 lancé', machine: '1', status: 'busy', until });
+    expect((await appel('GET', '/messages/laverie', 'lea')).corps.messages[0]).toMatchObject({ machine: '1', status: 'busy', until });
+  });
+
   it('refuse un corps illisible ou incomplet', async () => {
     expect((await appel('POST', '/messages', 'lea', { channel: 'general' })).statut).toBe(400);
     const r = await app.request('/api/messages', { method: 'POST', headers: { Authorization: 'Bearer lea' }, body: '{' });

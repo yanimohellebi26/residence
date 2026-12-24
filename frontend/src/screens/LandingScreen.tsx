@@ -1,6 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react';
-import { BuildingFacade } from '../components/Building';
 import { readForm, TextField } from '../components/Field';
+import { Photo } from '../components/Photo';
 import { useAuth } from '../contexts/AuthContext';
 import { apiClient } from '../utils/api';
 import { visit } from '../utils/router';
@@ -17,13 +17,14 @@ export function LandingScreen() {
     <div className="landing">
       <main>
         <p className="wordmark">Résidence</p>
-        <h1>Résidence relie les voisins d’un même immeuble étudiant{'\u00a0'}: événements, annonces, forum et photos.</h1>
-        <button type="button" className="button button-large" onClick={enterVisitorMode}>Explorer en visiteur</button>
+        <h1>L’application de votre résidence étudiante</h1>
+        <p>On y trouve les événements, les annonces, le forum et les machines à laver libres.</p>
+        <button type="button" className="button button-main button-large" onClick={enterVisitorMode}>Explorer en visiteur</button>
         {accountsOpen
           ? (authView === 'signup' ? <SignupForm /> : <LoginForm />)
           : <p className="closed">Les comptes ne sont pas ouverts sur cette démonstration, car la base de données est en pause. La visite n’en a pas besoin.</p>}
       </main>
-      <BuildingFacade />
+      <Photo name="facade" sizes="(min-width: 64rem) 50vw, 100vw" described eager />
     </div>
   );
 }
@@ -49,13 +50,13 @@ function LoginForm() {
   const { onSubmit, busy, message } = useSubmit((read) => signIn(read('email'), read('password')));
   return (
     <form className="panel" onSubmit={onSubmit} aria-labelledby="connexion">
-      <h2 id="connexion">J’ai déjà ma clé</h2>
+      <h2 id="connexion">Se connecter</h2>
       <TextField label="Email étudiant" name="email" type="email" autoComplete="email" required />
       <TextField label="Mot de passe" name="password" type="password" autoComplete="current-password" required />
       {message}
       <p className="pair">
-        <button type="submit" className="button" disabled={busy}>Se connecter</button>
-        <button type="button" className="button button-quiet" onClick={() => setAuthView('signup')}>Créer un compte</button>
+        <button type="submit" className="button button-main" disabled={busy}>Se connecter</button>
+        <button type="button" className="button" onClick={() => setAuthView('signup')}>Créer un compte</button>
       </p>
     </form>
   );
@@ -89,8 +90,8 @@ function SignupForm() {
       </div>
       {message}
       <p className="pair">
-        <button type="submit" className="button" disabled={busy}>Créer mon compte</button>
-        <button type="button" className="button button-quiet" onClick={() => setAuthView('login')}>Retour à la connexion</button>
+        <button type="submit" className="button button-main" disabled={busy}>Créer mon compte</button>
+        <button type="button" className="button" onClick={() => setAuthView('login')}>Retour à la connexion</button>
       </p>
     </form>
   );

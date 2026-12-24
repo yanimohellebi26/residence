@@ -3,7 +3,7 @@ import { focusFirstError, readForm, TextField } from '../components/Field';
 import { useAuth } from '../contexts/AuthContext';
 import { apiClient } from '../utils/api';
 
-/** Compte connecté sans résidence : demander sa clé à un modérateur, ou ouvrir la sienne. */
+/** Compte connecté sans résidence : demander à un modérateur, ou créer la sienne. */
 export function NoResidenceScreen() {
   const { signOut, refreshUser } = useAuth();
   const [residences, setResidences] = useState<{ id: string; name: string; memberCount: number }[] | null>(null);
@@ -42,27 +42,27 @@ export function NoResidenceScreen() {
       {error && <p className="field-error" role="alert">{error}</p>}
       <p role="status">{message}</p>
       <section aria-labelledby="demander">
-        <h2 id="demander">Demander une clé</h2>
+        <h2 id="demander">Rejoindre une résidence</h2>
         {residences === null && <p>Lecture des résidences…</p>}
         {residences?.length === 0 && <p>Aucune résidence n’est encore ouverte.</p>}
         <ul className="requests">
           {residences?.map((r) => (
             <li key={r.id}>
               <p><strong>{r.name}</strong>, {r.memberCount} {r.memberCount > 1 ? 'membres' : 'membre'}</p>
-              <button type="button" className="button button-quiet" onClick={() => ask(r.id, r.name)} aria-label={`Demander la clé de ${r.name}`}>Demander la clé</button>
+              <button type="button" className="button" onClick={() => ask(r.id, r.name)} aria-label={`Demander à rejoindre ${r.name}`}>Demander</button>
             </li>
           ))}
         </ul>
-        <button type="button" className="button button-quiet" onClick={refreshUser}>Voir si ma demande est acceptée</button>
+        <button type="button" className="button" onClick={refreshUser}>Voir si ma demande est acceptée</button>
       </section>
       <form className="panel" onSubmit={open} noValidate aria-labelledby="ouvrir">
-        <h2 id="ouvrir">Ouvrir une résidence</h2>
+        <h2 id="ouvrir">Créer une résidence</h2>
         <TextField label="Nom" name="name" maxLength={80} error={missing.name} />
         <TextField label="Adresse" name="address" maxLength={160} autoComplete="street-address" error={missing.address} />
         <TextField label="Code d’accès" name="code" maxLength={40} hint="Jamais montré aux autres" error={missing.code} />
-        <button type="submit" className="button">Ouvrir la résidence</button>
+        <button type="submit" className="button">Créer la résidence</button>
       </form>
-      <button type="button" className="button button-quiet" onClick={signOut}>Se déconnecter</button>
+      <button type="button" className="button" onClick={signOut}>Se déconnecter</button>
     </main>
   );
 }

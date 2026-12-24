@@ -1,8 +1,8 @@
-import { Building, type RoomId } from './components/Building';
-import { TopStrip } from './components/TopStrip';
+import { Shell, type ScreenId } from './components/Shell';
 import { AuthProvider, useAuth } from './contexts/AuthContext';
 import { ResidenceProvider } from './contexts/ResidenceContext';
 import { AnnouncementsScreen } from './screens/AnnouncementsScreen';
+import { CreditsScreen } from './screens/CreditsScreen';
 import { EventsScreen } from './screens/EventsScreen';
 import { ForumScreen } from './screens/ForumScreen';
 import { HomeScreen } from './screens/HomeScreen';
@@ -19,37 +19,29 @@ function useRoute() {
   return { screen, detail: decodeURIComponent(detail) };
 }
 
-function Rooms() {
+function Screens() {
   const { screen, detail } = useRoute();
-  const screens: Partial<Record<string, [RoomId, JSX.Element]>> = {
+  const screens: Partial<Record<string, [ScreenId, JSX.Element]>> = {
     evenements: ['evenements', <EventsScreen detail={detail} />],
     annonces: ['annonces', <AnnouncementsScreen composing={detail === 'nouvelle'} />],
     forum: [detail === 'laverie' ? 'laverie' : 'forum', <ForumScreen channel={detail} />],
     photos: ['photos', <PhotoWallScreen adding={detail === 'ajouter'} />],
     classement: ['classement', <LeaderboardScreen />],
     profil: ['profil', <ProfileScreen />],
+    credits: ['credits', <CreditsScreen />],
   };
-  const [room, content] = screens[screen] ?? ['accueil', <HomeScreen />] as [RoomId, JSX.Element];
+  const [current, content] = screens[screen] ?? ['accueil', <HomeScreen />] as [ScreenId, JSX.Element];
 
-  return (
-    <div className="app" data-home={room === 'accueil' || undefined}>
-      <a className="skip" href="#contenu">Aller au contenu</a>
-      <TopStrip />
-      <div className="layout">
-        <Building current={room} />
-        <main id="contenu" tabIndex={-1} data-room={room}>{content}</main>
-      </div>
-    </div>
-  );
+  return <Shell current={current}>{content}</Shell>;
 }
 
 function Entrance() {
   const { user, isVisitor, isLoading } = useAuth();
-  if (isVisitor) return <ResidenceProvider key="visiteur" userId={null}><Rooms /></ResidenceProvider>;
+  if (isVisitor) return <ResidenceProvider key="visiteur" userId={null}><Screens /></ResidenceProvider>;
   if (isLoading) return <div className="waiting"><p role="status">Un instant…</p></div>;
   if (!user) return <LandingScreen />;
   if (!user.residenceId) return <NoResidenceScreen />;
-  return <ResidenceProvider key={user.id} userId={user.id}><Rooms /></ResidenceProvider>;
+  return <ResidenceProvider key={user.id} userId={user.id}><Screens /></ResidenceProvider>;
 }
 
 export default function App() {

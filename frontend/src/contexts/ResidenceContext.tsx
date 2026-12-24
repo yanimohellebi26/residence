@@ -67,7 +67,7 @@ export function ResidenceProvider({ userId, children }: { userId: string | null;
             <p role="alert">{failure}</p>
             <button type="button" className="button" onClick={load}>Réessayer</button>
           </>
-        ) : <p role="status">Ouverture de la porte…</p>}
+        ) : <p role="status">Chargement…</p>}
       </div>
     );
   }
@@ -88,7 +88,7 @@ export function ResidenceProvider({ userId, children }: { userId: string | null;
   const resetDemo = () => {
     clearDemo();
     setVersion((v) => v + 1);
-    say('La démonstration est revenue à son état de départ.');
+    say('Démonstration remise à zéro.');
   };
 
   return (

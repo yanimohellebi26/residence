@@ -23,7 +23,8 @@ export function tallies(data: ResidenceData): Tally[] {
       organised: mine(data.events),
       going: data.events.filter((e) => e.participants.going.includes(id)).length,
       notices: mine(data.notices),
-      messages: mine(data.messages),
+      // Lancer une machine n'est pas une participation au forum.
+      messages: mine(data.messages.filter((m) => !m.machine)),
       photos: mine(data.photos),
     };
     const total = (Object.keys(POINTS) as (keyof typeof POINTS)[]).reduce((sum, key) => sum + count[key] * POINTS[key], 0);

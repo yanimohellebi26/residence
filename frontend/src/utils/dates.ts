@@ -62,3 +62,9 @@ export function since(iso: string): string {
   if (minutes < 24 * 60) return `il\u00a0y\u00a0a\u00a0${Math.round(minutes / 60)}\u00a0h`;
   return `le ${formatDay(date).replace(' ', '\u00a0')}`;
 }
+
+/** Événements d'aujourd'hui et des jours suivants, dans l'ordre. */
+export function upcoming<T extends { date: string; time?: string }>(events: T[]): T[] {
+  const key = (e: T) => `${e.date} ${e.time ?? ''}`;
+  return events.filter((e) => e.date >= today()).sort((a, b) => key(a).localeCompare(key(b)));
+}

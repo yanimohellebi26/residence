@@ -1,9 +1,9 @@
 import { Heart } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
-import { Door } from '../components/Door';
+import { Avatar } from '../components/Avatar';
 import { focusFirstError, readForm, SelectField, TextArea, TextField } from '../components/Field';
-import { RoomHeader } from '../components/RoomHeader';
-import { HallScene } from '../components/scenes';
+import { PageTitle } from '../components/PageTitle';
+import { Photo } from '../components/Photo';
 import { useResidence } from '../contexts/ResidenceContext';
 import { IMPORTANT, NOTICE_CATEGORIES } from '../data/channels';
 import type { Notice } from '../data/types';
@@ -21,14 +21,14 @@ export function AnnouncementsScreen({ composing }: { composing: boolean }) {
 
   return (
     <>
-      <RoomHeader room="annonces" title="Annonces" place="Dans la vitrine du hall, au rez-de-chaussée" scene={<HallScene />}>
-        {!composing && <a className="button button-ink" {...linkTo('/annonces/nouvelle')}>Publier une annonce</a>}
-      </RoomHeader>
+      <PageTitle title="Annonces">
+        {!composing && <a className="button" {...linkTo('/annonces/nouvelle')}>Publier une annonce</a>}
+      </PageTitle>
 
       {composing && <NoticeForm />}
 
       {urgent.map((notice) => (
-        <article key={notice.id} className="plate">
+        <article key={notice.id} className="alert alert-wide">
           <h2>{notice.title}</h2>
           <p>{notice.content}</p>
           <Signature notice={notice} />
@@ -44,13 +44,14 @@ export function AnnouncementsScreen({ composing }: { composing: boolean }) {
         ))}
       </div>
 
-      {shown.length === 0 && <p className="empty">La vitrine est vide. <a {...linkTo('/annonces/nouvelle')}>Écrire la première annonce</a></p>}
+      {shown.length === 0 && <p className="empty">Aucune annonce pour l’instant. <a {...linkTo('/annonces/nouvelle')}>En publier une</a></p>}
       {shown.length > 0 && (
-        <div className="vitrine">
+        <div className="notices">
           {shown.map((notice) => (
-            <article key={notice.id} className="sheet" data-category={notice.category}>
-              <p className="sheet-kind">{notice.category ?? 'Info'}</p>
+            <article key={notice.id} className="notice">
+              {notice.image && <Photo name={notice.image} described sizes="(min-width: 48rem) 12rem, 100vw" />}
               <h2>{notice.title}</h2>
+              <p className="muted">{notice.category ?? 'Info'}</p>
               <p>{notice.content}</p>
               <Signature notice={notice} />
             </article>
@@ -66,7 +67,7 @@ function Signature({ notice }: { notice: Notice }) {
   const author = resident(notice.authorId);
   return (
     <footer className="signature">
-      <Door resident={author} />
+      <Avatar resident={author} />
       <p><span className="signature-name">{author.name}</span><br />{address(author)}, {since(notice.createdAt)}</p>
       <button
         type="button"
@@ -91,7 +92,7 @@ function NoticeForm() {
     const form = e.currentTarget;
     const read = readForm(form);
     const found: Record<string, string> = {};
-    if (!read('title')) found.title = 'Il faut un titre pour être lu de loin.';
+    if (!read('title')) found.title = 'Donnez un titre à l’annonce.';
     if (!read('content')) found.content = 'Écrivez votre annonce.';
     setErrors(found);
     if (Object.keys(found).length) return focusFirstError(form);
@@ -99,7 +100,7 @@ function NoticeForm() {
     setBusy(true);
     const id = await run(
       store.createNotice({ title: read('title'), content: read('content'), category: read('category') }),
-      'Annonce publiée dans le hall.',
+      'Annonce publiée.',
     );
     setBusy(false);
     if (id !== null) navigate('/annonces');
@@ -114,8 +115,8 @@ function NoticeForm() {
       </div>
       <TextArea label="Annonce" name="content" maxLength={2000} error={errors.content} />
       <p className="pair">
-        <button type="submit" className="button" disabled={busy}>Publier l’annonce</button>
-        <a className="button button-quiet" {...linkTo('/annonces')}>Annuler</a>
+        <button type="submit" className="button button-main" disabled={busy}>Publier l’annonce</button>
+        <a className="button" {...linkTo('/annonces')}>Annuler</a>
       </p>
     </form>
   );

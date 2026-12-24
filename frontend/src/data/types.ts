@@ -23,6 +23,8 @@ export interface ResidenceEvent {
   time?: string;
   location?: string;
   category?: string;
+  /** Affiche ou photo de la bibliothèque (data/photos.json). */
+  image?: string;
   authorId: string;
   participants: Record<Answer, string[]>;
 }
@@ -32,23 +34,31 @@ export interface Notice {
   title: string;
   content: string;
   category?: string;
+  image?: string;
   authorId: string;
   createdAt: string;
   likes: number;
   liked: boolean;
 }
 
+export type MachineStatus = 'busy' | 'free' | 'out';
+
 export interface Message {
   id: string;
   channel: string;
   content: string;
+  /** Message de la laverie qui change l'état d'une machine (voir data/laundry.ts). */
+  machine?: string;
+  status?: MachineStatus;
+  /** Fin prévue du programme. */
+  until?: string;
   authorId: string;
   createdAt: string;
 }
 
 export interface Photo {
   id: string;
-  /** Nom d'un dessin de components/pictures.tsx. */
+  /** Nom d'une image de data/photos.json. */
   image: string;
   caption?: string;
   authorId: string;
@@ -76,7 +86,7 @@ export interface ResidenceData {
 export type NewEvent = Pick<ResidenceEvent, 'title' | 'date'> &
   Partial<Pick<ResidenceEvent, 'description' | 'time' | 'location' | 'category'>>;
 export type NewNotice = Pick<Notice, 'title' | 'content' | 'category'>;
-export type NewMessage = Pick<Message, 'channel' | 'content'>;
+export type NewMessage = Pick<Message, 'channel' | 'content'> & Partial<Pick<Message, 'machine' | 'status' | 'until'>>;
 export type NewPhoto = Pick<Photo, 'image' | 'caption'>;
 export type ProfileUpdate = Pick<Resident, 'name' | 'floor' | 'room' | 'bio' | 'interests'>;
 

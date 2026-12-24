@@ -52,13 +52,13 @@ describe('mode visiteur', () => {
     expect(screen.getByText('Prochains événements')).toBeTruthy();
 
     for (const [room, expected] of [
-      ['Forum', 'J’en ai une de cinq mètres, passe au 21.'],
-      ['Laverie', 'La machine du milieu s’arrête avant l’essorage. Prenez celle de gauche.'],
+      ['Forum', 'oui, 5 m, passe à la 21'],
+      ['Laverie', 'La 3 s’arrête avant l’essorage'],
       ['Événements', 'Organisé par Marie Dubois'],
       ['Annonces', 'La cafetière du salon remarche'],
-      ['Photos', 'Atelier vélos, trois freins sauvés'],
+      ['Photos', 'Partie de samedi'],
       ['Classement', 'Événements organisés'],
-      ['Profil', 'Ce que lisent les voisins'],
+      ['Profil', 'Présentation'],
     ]) {
       await goTo(user, room);
       expect(within(screen.getByRole('main')).getAllByText(expected, { exact: false }).length).toBeGreaterThan(0);

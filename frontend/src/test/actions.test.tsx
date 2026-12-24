@@ -36,15 +36,15 @@ describe('actions du visiteur', () => {
     await user.click(screen.getByRole('link', { name: 'Créer un événement' }));
     await user.type(screen.getByLabelText('Titre'), 'Tournoi de cartes');
     await user.type(screen.getByLabelText('Jour'), dayKey(demoDay(2)));
-    await user.selectOptions(screen.getByLabelText('Genre'), 'Jeux');
+    await user.selectOptions(screen.getByLabelText('Catégorie'), 'Jeux');
     await user.click(screen.getByRole('button', { name: 'Créer l’événement' }));
 
     expect(await screen.findByRole('heading', { name: 'Tournoi de cartes' })).toBeTruthy();
     expect(window.location.pathname).toMatch(/^\/evenements\/.+/);
-    expect(screen.getByRole('button', { name: 'J’y serai' }).getAttribute('aria-pressed')).toBe('true');
+    expect(screen.getByRole('button', { name: 'J’y vais' }).getAttribute('aria-pressed')).toBe('true');
 
     await user.click(screen.getByRole('button', { name: 'Peut-être' }));
-    expect(screen.getByRole('button', { name: 'J’y serai' }).getAttribute('aria-pressed')).toBe('false');
+    expect(screen.getByRole('button', { name: 'J’y vais' }).getAttribute('aria-pressed')).toBe('false');
     expect(screen.getByText('Peut-être (1)')).toBeTruthy();
 
     await reload(page);
@@ -69,8 +69,8 @@ describe('actions du visiteur', () => {
     const user = userEvent.setup();
     await open('/evenements');
     await user.click(screen.getByRole('button', { name: /^Aujourd’hui, 1 événement/ }));
-    expect(main().queryByRole('link', { name: /Course du matin/ })).toBeNull();
-    expect(main().getByRole('link', { name: /Soirée jeux de société/ })).toBeTruthy();
+    expect(main().queryByRole('link', { name: /Foot à 5/ })).toBeNull();
+    expect(main().getByRole('link', { name: /Soirée jeux/ })).toBeTruthy();
 
     await user.click(screen.getAllByRole('button', { name: /rien de prévu/ })[0]);
     expect(screen.getByText(/Aucun événement prévu pour cette date\./)).toBeTruthy();
@@ -101,7 +101,7 @@ describe('actions du visiteur', () => {
     const user = userEvent.setup();
     await open('/annonces');
     await user.click(screen.getByRole('button', { name: 'Vente (1)' }));
-    expect(main().getByRole('heading', { name: /Vélo de ville/ })).toBeTruthy();
+    expect(main().getByRole('heading', { name: /Vélo avec porte-bagages/ })).toBeTruthy();
     expect(main().queryByRole('heading', { name: /Violoncelle/ })).toBeNull();
   });
 
@@ -120,30 +120,30 @@ describe('actions du visiteur', () => {
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
-  it('accroche une photo de la bibliothèque', async () => {
+  it('ajoute une photo de la bibliothèque', async () => {
     const user = userEvent.setup();
     const page = await open('/photos/ajouter');
-    await user.click(screen.getByRole('button', { name: 'Accrocher la photo' }));
+    await user.click(screen.getByRole('button', { name: 'Ajouter la photo' }));
     expect(screen.getByRole('alert').textContent).toMatch(/Choisissez une image/);
 
-    await user.click(screen.getByRole('radio', { name: /bonhomme de neige/ }));
-    await user.type(screen.getByLabelText('Légende'), 'Première neige');
-    await user.click(screen.getByRole('button', { name: 'Accrocher la photo' }));
+    await user.click(screen.getByRole('radio', { name: /toits/ }));
+    await user.type(screen.getByLabelText('Légende'), 'Ce matin');
+    await user.click(screen.getByRole('button', { name: 'Ajouter la photo' }));
     await waitFor(() => expect(window.location.pathname).toBe('/photos'));
 
     await reload(page);
-    expect(main().getByText('Première neige')).toBeTruthy();
-    expect(main().getByRole('img', { name: /bonhomme de neige/ })).toBeTruthy();
+    expect(main().getByText('Ce matin')).toBeTruthy();
+    expect(main().getAllByRole('img', { name: /toits/ })).toHaveLength(2);
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
-  it('modifie le profil, repris partout dans l\'immeuble', async () => {
+  it('modifie le profil, repris partout', async () => {
     const user = userEvent.setup();
     const page = await open('/profil');
     await user.click(screen.getByRole('button', { name: 'Modifier mon profil' }));
     await user.clear(screen.getByLabelText('Nom'));
     await user.click(screen.getByRole('button', { name: 'Enregistrer' }));
-    expect(screen.getByText(/il en faut un/)).toBeTruthy();
+    expect(screen.getByText(/Indiquez votre nom/)).toBeTruthy();
 
     await user.type(screen.getByLabelText('Nom'), 'Julie Martin');
     await user.clear(screen.getByLabelText('Présentation'));
@@ -157,12 +157,12 @@ describe('actions du visiteur', () => {
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
-  it('remet une clé : la personne gagne sa boîte aux lettres', async () => {
+  it('accepte une demande : la personne rejoint les résidents', async () => {
     const user = userEvent.setup();
     await open('/');
-    await user.click(screen.getByRole('button', { name: 'Remettre la clé' }));
-    expect(await screen.findByText(/Inès Belkacem a sa clé/)).toBeTruthy();
-    expect(screen.queryByRole('button', { name: 'Remettre la clé' })).toBeNull();
+    await user.click(screen.getByRole('button', { name: 'Accepter Inès Belkacem' }));
+    expect(await screen.findByText(/Inès Belkacem fait maintenant partie/)).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Accepter Inès Belkacem' })).toBeNull();
     await user.click(screen.getByRole('link', { name: 'Classement' }));
     expect(main().getByRole('button', { name: /Inès Belkacem/ })).toBeTruthy();
   });
@@ -171,12 +171,32 @@ describe('actions du visiteur', () => {
     const user = userEvent.setup();
     await open('/classement');
     await user.click(screen.getByRole('button', { name: 'Forum' }));
-    expect(main().getByRole('button', { name: /Julie Dupont.*0 message/ })).toBeTruthy();
+    expect(main().getByRole('button', { name: /Julie Carvalho.*0 message/ })).toBeTruthy();
     await user.click(screen.getByRole('link', { name: 'Forum' }));
     await user.type(screen.getByLabelText(/Votre message/), 'Bonsoir{Enter}');
     await user.click(screen.getByRole('link', { name: 'Classement' }));
     await user.click(screen.getByRole('button', { name: 'Forum' }));
-    expect(main().getByRole('button', { name: /Julie Dupont.*1 message/ })).toBeTruthy();
+    expect(main().getByRole('button', { name: /Julie Carvalho.*1 message/ })).toBeTruthy();
+  });
+
+  it('lance une machine depuis l\'accueil, la libère, et signale une panne à la laverie', async () => {
+    const user = userEvent.setup();
+    const page = await open('/');
+    expect(main().getByText(/^Occupé jusqu’à .*, Thomas$/)).toBeTruthy();
+    expect(main().getByText('En panne')).toBeTruthy();
+    await user.click(main().getByRole('button', { name: 'Lancer Lave-linge 1' }));
+    await user.click(main().getByRole('button', { name: '45 min' }));
+    expect(main().getByText(/^Occupé jusqu’à .*, vous$/)).toBeTruthy();
+
+    await reload(page);
+    await user.click(main().getByRole('button', { name: 'Libérer Lave-linge 1' }));
+    expect(main().getByText('Libre')).toBeTruthy();
+
+    await user.click(screen.getByRole('link', { name: 'Laverie' }));
+    await user.click(main().getByRole('button', { name: 'Signaler une panne, Lave-linge 1' }));
+    expect(main().getAllByText('En panne')).toHaveLength(2);
+    expect(main().getAllByText('Lave-linge 1 en panne').length).toBeGreaterThan(0);
+    expect(fetchMock).not.toHaveBeenCalled();
   });
 
   it('« Remettre la démonstration à zéro » efface les essais, même après rechargement', async () => {
@@ -192,7 +212,7 @@ describe('actions du visiteur', () => {
     expect(main().queryByText('Essai à effacer')).toBeNull();
   });
 
-  it('le bouton « retour » du navigateur ramène à la pièce précédente', async () => {
+  it('le bouton « retour » du navigateur ramène à l\'écran précédent', async () => {
     const user = userEvent.setup();
     await open('/');
     await user.click(screen.getByRole('link', { name: 'Photos' }));
