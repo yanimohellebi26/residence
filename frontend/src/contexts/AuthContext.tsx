@@ -145,8 +145,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         return { error };
       }
 
-      // After successful signup, sign in the user
-      return await signIn(email, password);
+      const connexion = await signIn(email, password);
+      // Supabase refuse la première connexion tant que l'adresse n'est pas confirmée.
+      return /confirm/i.test(connexion.error ?? '')
+        ? { error: 'Compte créé. Ouvrez le lien reçu par email, puis connectez-vous.' }
+        : connexion;
     } catch (error) {
       console.error('Sign up error:', error);
       return { error: 'Erreur lors de l\'inscription' };
