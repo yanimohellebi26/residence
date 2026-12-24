@@ -10,7 +10,7 @@ import { Avatar } from './Avatar';
 import { Photo } from './Photo';
 import { ThemeButton } from './ThemeButton';
 
-export type ScreenId = 'accueil' | 'evenements' | 'annonces' | 'forum' | 'laverie' | 'photos' | 'classement' | 'profil' | 'credits';
+export type ScreenId = 'accueil' | 'evenements' | 'annonces' | 'forum' | 'laverie' | 'photos' | 'classement' | 'profil' | 'credits' | 'introuvable';
 
 /** Les quatre premières tiennent dans la barre du téléphone, les autres derrière « Plus ». */
 const LINKS: { id: ScreenId; path: string; name: string; icon: LucideIcon }[] = [
@@ -45,10 +45,10 @@ export function Shell({ current, children }: { current: ScreenId; children: Reac
       <header className="bar">
         <a className="bar-name" {...linkTo('/')} aria-label={`${data.name}, accueil`}>{data.name}</a>
         <ThemeButton />
-        <a className="bar-me" {...linkTo('/profil')} aria-label="Voir mon profil"><Avatar resident={me} /></a>
+        <a className="bar-me" {...linkTo('/profil')}><Avatar resident={me} /><span className="sr-only">Voir mon profil</span></a>
       </header>
 
-      <div className="side">
+      <aside className="side" aria-label="Résidence">
         <div className="side-name">
           <Photo name="facade" sizes="16rem" eager />
           <p>{data.name}</p>
@@ -59,13 +59,11 @@ export function Shell({ current, children }: { current: ScreenId; children: Reac
               key={id}
               {...linkTo(path)}
               className={i < IN_BAR ? 'nav-link' : 'nav-link nav-extra'}
-              aria-label={name}
-              aria-describedby={hints[id] ? `hint-${id}` : undefined}
               aria-current={current === id ? 'page' : undefined}
             >
               <Icon aria-hidden="true" />
-              <span className="nav-name">{name}</span>
-              {hints[id] && <span className="nav-hint" id={`hint-${id}`}>{hints[id]}</span>}
+              <span className="nav-name">{name}</span>{' '}
+              {hints[id] && <span className="nav-hint">{hints[id]}</span>}
             </a>
           ))}
           <button type="button" className="nav-link nav-more" aria-expanded={more} data-active={hidden || undefined} onClick={() => setMore(!more)}>
@@ -74,7 +72,7 @@ export function Shell({ current, children }: { current: ScreenId; children: Reac
           </button>
         </nav>
         <Account />
-      </div>
+      </aside>
       {more && <button type="button" className="veil" aria-label="Fermer le menu" onClick={() => setMore(false)} />}
 
       <main id="contenu" tabIndex={-1} data-screen={current}>
@@ -113,7 +111,7 @@ function Account() {
         <>
           <p className="account-note">Mode visiteur<span>. Les résidents sont inventés et vos essais restent dans cet onglet.</span></p>
           <p className="account-actions">
-            <button type="button" onClick={resetDemo} aria-label="Remettre la démonstration à zéro">Remettre à zéro</button>
+            <button type="button" onClick={resetDemo}>Remettre à zéro</button>
             <button type="button" onClick={() => exitVisitorMode('login')}>Quitter</button>
           </p>
         </>

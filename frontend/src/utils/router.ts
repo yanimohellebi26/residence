@@ -1,6 +1,6 @@
 import { useSyncExternalStore, type MouseEvent } from 'react';
 
-// Navigation par l'historique du navigateur : chaque pièce a son adresse et le bouton « retour » marche.
+// Navigation par l'historique du navigateur : chaque écran a son adresse et le bouton « retour » marche.
 const listeners = new Set<() => void>();
 const notify = () => listeners.forEach((listener) => listener());
 

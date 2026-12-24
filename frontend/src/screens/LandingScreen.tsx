@@ -1,9 +1,9 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { readForm, TextField } from '../components/Field';
-import { Photo } from '../components/Photo';
+import { LIBRARY, Photo } from '../components/Photo';
 import { useAuth } from '../contexts/AuthContext';
 import { apiClient } from '../utils/api';
-import { visit } from '../utils/router';
+import { linkTo, visit } from '../utils/router';
 import { accountsOpen } from '../utils/supabase/info';
 
 export function LandingScreen() {
@@ -14,18 +14,29 @@ export function LandingScreen() {
   }, []);
 
   return (
-    <div className="landing">
-      <main>
+    <main className="landing">
+      <div className="landing-text">
         <p className="wordmark">Résidence</p>
         <h1>L’application de votre résidence étudiante</h1>
-        <p>On y trouve les événements, les annonces, le forum et les machines à laver libres.</p>
+        <p className="lead">On y trouve les événements, les annonces, le forum et les machines à laver libres.</p>
         <button type="button" className="button button-main button-large" onClick={enterVisitorMode}>Explorer en visiteur</button>
         {accountsOpen
           ? (authView === 'signup' ? <SignupForm /> : <LoginForm />)
-          : <p className="closed">Les comptes ne sont pas ouverts sur cette démonstration, car la base de données est en pause. La visite n’en a pas besoin.</p>}
-      </main>
-      <Photo name="facade" sizes="(min-width: 64rem) 50vw, 100vw" described eager />
-    </div>
+          : <p className="muted">La connexion est fermée : la base de données des comptes est en pause. La visite marche sans compte, avec des résidents inventés.</p>}
+      </div>
+      <EntrancePhoto />
+    </main>
+  );
+}
+
+/** La façade, à côté de l'entrée, avec son crédit. */
+export function EntrancePhoto() {
+  const { author, license } = LIBRARY.facade;
+  return (
+    <figure className="landing-photo">
+      <Photo name="facade" sizes="(min-width: 64rem) 55vw, 100vw" described eager />
+      <figcaption>Photo : <a {...linkTo('/credits')}>{author}, {license}</a></figcaption>
+    </figure>
   );
 }
 

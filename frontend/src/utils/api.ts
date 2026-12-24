@@ -7,7 +7,7 @@ export type SignupData = ProfileUpdate & { residenceId?: string };
 const API_BASE_URL = `https://${projectId}.supabase.co/functions/v1/make-server-5f21c036`;
 
 export const BACKEND_UNAVAILABLE =
-  'Les comptes ne sont pas ouverts ici : aucune base n’est branchée.';
+  'La connexion est fermée : la base de données des comptes est en pause.';
 
 // Les réponses sont relues et mises en forme dans data/apiStore.ts.
 // eslint-disable-next-line @typescript-eslint/no-explicit-any

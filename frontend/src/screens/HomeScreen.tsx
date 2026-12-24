@@ -3,8 +3,9 @@ import { AnswerButtons } from '../components/AnswerButtons';
 import { names } from '../components/Avatar';
 import { EventRow } from '../components/EventRow';
 import { Laundry } from '../components/Laundry';
+import { NoticeRow } from '../components/NoticeRow';
 import { PageTitle } from '../components/PageTitle';
-import { LIBRARY, Photo } from '../components/Photo';
+import { isTall, Photo } from '../components/Photo';
 import { useResidence } from '../contexts/ResidenceContext';
 import { IMPORTANT, LAUNDRY } from '../data/channels';
 import type { ResidenceEvent } from '../data/types';
@@ -82,9 +83,8 @@ function Alerts() {
 function Tonight({ event }: { event: ResidenceEvent }) {
   const { data, resident } = useResidence();
   const going = event.participants.going.map(resident);
-  const poster = !!event.image && LIBRARY[event.image]?.poster;
   return (
-    <article className="tonight" data-poster={poster || undefined}>
+    <article className="tonight" data-tall={isTall(event.image) || undefined}>
       {event.image && (
         <a className="tonight-image" {...linkTo(`/evenements/${event.id}`)} tabIndex={-1} aria-hidden="true">
           <Photo name={event.image} sizes="(min-width: 64rem) 22rem, 40vw" eager />
@@ -102,7 +102,7 @@ function Tonight({ event }: { event: ResidenceEvent }) {
 }
 
 function LatestNotices() {
-  const { data, resident } = useResidence();
+  const { data } = useResidence();
   const notices = data.notices.filter((n) => n.category !== IMPORTANT).slice(0, NOTICES);
   return (
     <section className="home-notices" aria-labelledby="dernieres">
@@ -112,18 +112,7 @@ function LatestNotices() {
       </div>
       {notices.length === 0 && <p className="empty">Aucune annonce pour l’instant.</p>}
       <ul className="rows">
-        {notices.map((notice) => (
-          <li key={notice.id} className="notice-row">
-            <a {...linkTo('/annonces')}>
-              <div>
-                <h3>{notice.title}</h3>
-                <p className="clip">{notice.content}</p>
-                <p className="muted">{notice.category}, {resident(notice.authorId).name}, {since(notice.createdAt)}</p>
-              </div>
-              {notice.image && <Photo name={notice.image} sizes="6rem" />}
-            </a>
-          </li>
-        ))}
+        {notices.map((notice) => <NoticeRow key={notice.id} notice={notice} />)}
       </ul>
     </section>
   );

@@ -12,13 +12,17 @@ export interface Credit {
   source?: string;
   /** Affiche d'événement : on la montre entière, jamais recadrée dans le détail. */
   poster?: boolean;
-  /** Image produite par un modèle, signalée dans les crédits. */
-  generated?: boolean;
   /** Cadrage quand l'image est coupée, comme object-position. */
   focus?: string;
 }
 
 export const LIBRARY = library as Record<string, Credit>;
+
+/** Affiche ou photo en hauteur : la fiche la montre entière, à côté du texte. */
+export const isTall = (name?: string) => {
+  const photo = name ? LIBRARY[name] : undefined;
+  return !!photo && photo.height > photo.width;
+};
 
 const files = import.meta.glob<string>('../assets/photos/*.webp', { eager: true, query: '?url', import: 'default' });
 const file = (name: string, width: number) => files[`../assets/photos/${name}-${width}.webp`];

@@ -33,7 +33,7 @@ function storeExpiredSession() {
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
 const goTo = (user: ReturnType<typeof userEvent.setup>, label: string) =>
-  user.click(within(screen.getByRole('navigation')).getByRole('link', { name: label }));
+  user.click(within(screen.getByRole('navigation')).getByRole('link', { name: new RegExp(`^${label}`) }));
 
 beforeEach(() => {
   fetchMock.mockReset();
@@ -54,7 +54,7 @@ describe('mode visiteur', () => {
     for (const [room, expected] of [
       ['Forum', 'oui, 5 m, passe à la 21'],
       ['Laverie', 'La 3 s’arrête avant l’essorage'],
-      ['Événements', 'Organisé par Marie Dubois'],
+      ['Événements', 'Organisé par'],
       ['Annonces', 'La cafetière du salon remarche'],
       ['Photos', 'Partie de samedi'],
       ['Classement', 'Événements organisés'],
@@ -62,7 +62,7 @@ describe('mode visiteur', () => {
     ]) {
       await goTo(user, room);
       expect(within(screen.getByRole('main')).getAllByText(expected, { exact: false }).length).toBeGreaterThan(0);
-      expect(within(screen.getByRole('navigation')).getByRole('link', { name: room }).getAttribute('aria-current')).toBe('page');
+      expect(within(screen.getByRole('navigation')).getByRole('link', { name: new RegExp(`^${room}`) }).getAttribute('aria-current')).toBe('page');
     }
 
     expect(fetchMock).not.toHaveBeenCalled();
@@ -133,13 +133,22 @@ describe('mode visiteur', () => {
     await openApp();
 
     const visit = await screen.findByRole('button', { name: 'Explorer en visiteur' });
-    expect(screen.getByText(/Les comptes ne sont pas ouverts sur cette démonstration/)).toBeTruthy();
+    expect(screen.getByText(/La connexion est fermée : la base de données des comptes est en pause/)).toBeTruthy();
     expect(screen.getAllByRole('button')).toEqual([visit]);
     expect(screen.queryByRole('textbox')).toBeNull();
 
     await user.click(visit);
     expect(await screen.findByText('Prochains événements')).toBeTruthy();
     expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it('les crédits des photos se lisent sans entrer', async () => {
+    const user = userEvent.setup();
+    await openApp();
+    await user.click(await screen.findByRole('link', { name: /Lionel Allorge/ }));
+    expect(screen.getByRole('heading', { name: 'Crédits des photos' })).toBeTruthy();
+    await user.click(screen.getByRole('link', { name: 'Retour' }));
+    expect(screen.getByRole('button', { name: 'Explorer en visiteur' })).toBeTruthy();
   });
 
   it('avec comptes ouverts, l\'inscription permet de revenir à la connexion', async () => {

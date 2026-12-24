@@ -1,4 +1,4 @@
-import { hour } from '../utils/dates';
+import { clock } from '../utils/dates';
 import { LAUNDRY, MACHINES } from './channels';
 import type { MachineStatus, Message, NewMessage } from './types';
 
@@ -13,8 +13,6 @@ export interface MachineState {
   /** Qui l'a lancée ou signalée en panne. */
   by?: string;
 }
-
-const clock = (date: Date) => hour(date.toTimeString().slice(0, 5));
 
 /** `messages` va du plus ancien au plus récent, comme dans ResidenceData. */
 export function machines(messages: Message[], now = Date.now()): MachineState[] {

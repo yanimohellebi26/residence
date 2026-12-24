@@ -1,81 +1,43 @@
-import { useEffect, useRef, useState, type FormEvent } from 'react';
-import { Avatar } from '../components/Avatar';
-import { Laundry } from '../components/Laundry';
+import { names } from '../components/Avatar';
 import { PageTitle } from '../components/PageTitle';
+import { Thread } from '../components/Thread';
 import { useResidence } from '../contexts/ResidenceContext';
 import { CHANNELS, LAUNDRY } from '../data/channels';
 import { since } from '../utils/dates';
-import { address } from '../utils/floors';
+import { floorNumber } from '../utils/floors';
 import { linkTo } from '../utils/router';
 
+// La laverie a son propre écran, avec ses machines.
+const ROOMS = CHANNELS.filter((c) => c.id !== LAUNDRY);
+
 export function ForumScreen({ channel }: { channel: string }) {
-  const { data, resident, store, run } = useResidence();
-  const [draft, setDraft] = useState('');
-  const [busy, setBusy] = useState(false);
-  const thread = useRef<HTMLOListElement>(null);
-  const current = CHANNELS.find((c) => c.id === channel) ?? CHANNELS.find((c) => c.id === 'general')!;
-  const messages = data.messages.filter((m) => m.channel === current.id);
-  const laundry = current.id === LAUNDRY;
-
-  // Le dernier message reste visible, comme au bas d'une conversation.
-  useEffect(() => {
-    if (thread.current) thread.current.scrollTop = thread.current.scrollHeight;
-  }, [messages.length, current.id]);
-
-  const send = async (e: FormEvent) => {
-    e.preventDefault();
-    const content = draft.trim();
-    if (!content || busy) return;
-    setBusy(true);
-    const sent = await run(store.sendMessage({ channel: current.id, content }));
-    setBusy(false);
-    if (sent !== null) setDraft('');
-  };
+  const { data } = useResidence();
+  const current = ROOMS.find((c) => c.id === channel) ?? ROOMS[0];
+  const floor = floorNumber(current.id);
+  const members = floor === null ? data.residents : data.residents.filter((r) => floorNumber(r.floor) === floor);
 
   return (
-    <>
-      <PageTitle title={laundry ? 'Laverie' : 'Forum'} note={laundry && 'L’état des machines est donné par les résidents, il n’y a pas de capteur.'} />
-      {laundry && <Laundry reporting />}
-
-      <div className="forum">
+    <div className="split split-talk">
+      <div className="split-list">
+        <PageTitle title="Forum" />
         <ul className="channels" aria-label="Salons">
-          {CHANNELS.map((c) => {
+          {ROOMS.map((c) => {
             const last = data.messages.filter((m) => m.channel === c.id).at(-1);
             return (
               <li key={c.id}>
-                <a {...linkTo(`/forum/${c.id}`)} aria-label={c.name} aria-current={c.id === current.id ? 'true' : undefined}>
-                  <strong>{c.name}</strong>
-                  <span className="clip muted">{last?.content ?? 'Aucun message'}</span>
+                <a {...linkTo(`/forum/${c.id}`)} aria-current={c.id === current.id ? 'true' : undefined}>
+                  <span className="channel-name">{c.name}</span>{' '}
+                  <span className="channel-last clip">{last?.content ?? 'Aucun message'}</span>{' '}
+                  {last && <span className="channel-when muted">{since(last.createdAt)}</span>}
                 </a>
               </li>
             );
           })}
         </ul>
-
-        <section className="thread" aria-labelledby="salon">
-          <h2 id="salon">{current.name}</h2>
-          <ol ref={thread} tabIndex={0} aria-label={`Messages, ${current.name}`}>
-            {messages.length === 0 && <li className="empty">Personne n’a encore écrit ici.</li>}
-            {messages.map((message) => {
-              const author = resident(message.authorId);
-              return (
-                <li key={message.id} data-mine={message.authorId === data.me || undefined}>
-                  <Avatar resident={author} />
-                  <div>
-                    <p className="message-head"><strong>{author.name}</strong> <span className="muted">{address(author)}, {since(message.createdAt)}</span></p>
-                    <p className="message-text">{message.content}</p>
-                  </div>
-                </li>
-              );
-            })}
-          </ol>
-          <form className="composer" onSubmit={send}>
-            <label className="sr-only" htmlFor="message">Votre message, {current.name}</label>
-            <input id="message" value={draft} onChange={(e) => setDraft(e.target.value)} maxLength={2000} autoComplete="off" placeholder="Votre message" />
-            <button type="submit" className="button button-main" disabled={busy}>Envoyer</button>
-          </form>
-        </section>
       </div>
-    </>
+      <div className="split-detail">
+        <Thread key={current.id} channel={current.id} name={current.name} note={floor === null ? `${members.length} résidents` : names(members, data.me, 5)} />
+      </div>
+    </div>
   );
 }

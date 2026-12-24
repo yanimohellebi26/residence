@@ -55,10 +55,10 @@ function Machine({ machine, reporting, starting, onStarting }: {
         </div>
       ) : (
         <div className="machine-actions">
-          {reporting && status !== 'out' && <button type="button" className="text-button" aria-label={`Signaler une panne, ${name}`} onClick={() => set('out')}>En panne ?</button>}
+          {reporting && status !== 'out' && <button type="button" className="text-button" onClick={() => set('out')}>En panne&nbsp;?<span className="sr-only"> {name}</span></button>}
           {status === 'free' && <button type="button" className="button button-small" aria-label={`Lancer ${name}`} onClick={() => onStarting(true)}>Lancer</button>}
           {status === 'busy' && mine && <button type="button" className="button button-small" aria-label={`Libérer ${name}`} onClick={() => set('free')}>Libérer</button>}
-          {status === 'out' && reporting && <button type="button" className="button button-small" aria-label={`${name} remarche`} onClick={() => set('free')}>Il remarche</button>}
+          {status === 'out' && reporting && <button type="button" className="button button-small" onClick={() => set('free')}>Il remarche<span className="sr-only"> : {name}</span></button>}
         </div>
       )}
     </li>

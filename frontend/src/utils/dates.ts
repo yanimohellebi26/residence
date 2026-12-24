@@ -49,6 +49,9 @@ export function hour(time?: string): string {
   return `${Number(h)}\u00a0h${m === '00' ? '' : `\u00a0${m}`}`;
 }
 
+/** Heure d'un instant, « 17 h 40 ». */
+export const clock = (date: Date) => hour(date.toTimeString().slice(0, 5));
+
 export const when = (event: { date: string; time?: string }) =>
   event.time ? `${dayLabel(event.date)} à ${hour(event.time)}` : dayLabel(event.date);
 
