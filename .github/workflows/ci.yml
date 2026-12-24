@@ -28,6 +28,7 @@ jobs:
           cache-dependency-path: frontend/package-lock.json
       - run: npm ci
       - run: npm run lint
+      - run: npm run typecheck
       - run: npm test
       # Aucune clé dans la CI : le build doit marcher sans configuration.
       - run: npm run build

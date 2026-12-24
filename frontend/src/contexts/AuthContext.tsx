@@ -1,19 +1,15 @@
-import React, { createContext, useContext, useState, useEffect } from 'react';
+import { type ReactNode, createContext, useContext, useState, useEffect } from 'react';
 import { closeSupabase, getSupabase } from '../utils/supabase/client';
-import { apiClient, BACKEND_UNAVAILABLE } from '../utils/api';
-import { visitorSession, VISITOR_USER } from '../utils/visitorSession';
+import { accountsOpen } from '../utils/supabase/info';
+import { apiClient, BACKEND_UNAVAILABLE, type SignupData } from '../utils/api';
+import { visitorSession } from '../utils/visitorSession';
+import { clearDemo } from '../data/visitorStore';
 
 interface User {
   id: string;
   email: string;
   name?: string;
   residenceId?: string;
-  isModerator?: boolean;
-  floor?: string;
-  room?: string;
-  bio?: string;
-  interests?: string[];
-  socialMedia?: any;
 }
 
 type AuthView = 'login' | 'signup';
@@ -27,20 +23,22 @@ interface AuthContextType {
   enterVisitorMode: () => void;
   exitVisitorMode: (nextView: AuthView) => void;
   signIn: (email: string, password: string) => Promise<{ error?: string }>;
-  signUp: (email: string, password: string, userData: any) => Promise<{ error?: string }>;
+  signUp: (email: string, password: string, userData: SignupData) => Promise<{ error?: string }>;
   signOut: () => Promise<void>;
-  updateProfile: (updates: Partial<User>) => Promise<{ error?: string }>;
+  /** Relit le profil, par exemple après avoir rejoint une résidence. */
+  refreshUser: () => Promise<void>;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
-export function AuthProvider({ children }: { children: React.ReactNode }) {
+export function AuthProvider({ children }: { children: ReactNode }) {
   const [sessionUser, setUser] = useState<User | null>(null);
-  const [isLoading, setIsLoading] = useState(true);
+  // Rien à attendre quand les comptes sont fermés : l'entrée s'affiche du premier coup.
+  const [isLoading, setIsLoading] = useState(accountsOpen);
   const [isVisitor, setIsVisitor] = useState(visitorSession.isActive);
   const [authView, setAuthView] = useState<AuthView>('login');
 
-  const user = isVisitor ? VISITOR_USER : sessionUser;
+  const user = isVisitor ? null : sessionUser;
 
   useEffect(() => {
     // Pas de client en mode visiteur ni sans base configurée : aucune session à lire.
@@ -69,7 +67,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
     // Listen for auth changes
     const { data: { subscription } } = supabase.auth.onAuthStateChange(
-      async (event, session) => {
+      async (_event, session) => {
         if (session?.access_token) {
           apiClient.setAccessToken(session.access_token);
           await loadUserProfile(session.user.id, session.user.email!);
@@ -94,6 +92,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const exitVisitorMode = (nextView: AuthView) => {
     visitorSession.stop();
+    clearDemo();
     setIsVisitor(false);
     setAuthView(nextView);
   };
@@ -138,7 +137,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
   };
 
-  const signUp = async (email: string, password: string, userData: any) => {
+  const signUp = async (email: string, password: string, userData: SignupData) => {
     try {
       const { error } = await apiClient.signup(email, password, userData);
       if (error) {
@@ -152,7 +151,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         : connexion;
     } catch (error) {
       console.error('Sign up error:', error);
-      return { error: 'Erreur lors de l\'inscription' };
+      return { error: 'Erreur lors de l’inscription' };
     }
   };
 
@@ -178,19 +177,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
   };
 
-  const updateProfile = async (updates: Partial<User>) => {
-    try {
-      const { data, error } = await apiClient.updateProfile(updates);
-      if (error) {
-        return { error };
-      }
-
-      setUser(prev => prev ? { ...prev, ...data?.profile } : null);
-      return {};
-    } catch (error) {
-      console.error('Update profile error:', error);
-      return { error: 'Erreur lors de la mise à jour du profil' };
-    }
+  const refreshUser = async () => {
+    if (sessionUser) await loadUserProfile(sessionUser.id, sessionUser.email);
   };
 
   const value = {
@@ -204,7 +192,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     signIn,
     signUp,
     signOut,
-    updateProfile,
+    refreshUser,
   };
 
   return (

@@ -1,6 +1,6 @@
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import { visitorSession } from '../visitorSession';
-import { isSupabaseConfigured, projectId, publicAnonKey } from './info';
+import { accountsOpen, projectId, publicAnonKey } from './info';
 
 let client: SupabaseClient | null = null;
 
@@ -13,7 +13,7 @@ const guardedFetch: typeof fetch = (input, init) =>
 
 // Le client n'existe que hors mode visiteur, et seulement si une base est configurée.
 export function getSupabase(): SupabaseClient | null {
-  if (!isSupabaseConfigured || visitorSession.isActive()) return null;
+  if (!accountsOpen || visitorSession.isActive()) return null;
   client ??= createClient(`https://${projectId}.supabase.co`, publicAnonKey, {
     global: { fetch: guardedFetch },
   });

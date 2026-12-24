@@ -21,12 +21,12 @@ describe('apiClient', () => {
 
     apiClient.setAccessToken('jeton-utilisateur');
     respond({ event: { id: '1' } });
-    await apiClient.createEvent({ title: 'Soirée' });
+    await apiClient.createEvent({ title: 'Soirée', date: '2027-01-10' });
 
     const [first, second] = fetchMock.mock.calls;
     expect(first[0]).toBe(`${API}/events`);
     expect(first[1].headers.Authorization).toBe('Bearer cle-de-test');
-    expect(second[1]).toMatchObject({ method: 'POST', body: '{"title":"Soirée"}' });
+    expect(second[1]).toMatchObject({ method: 'POST', body: '{"title":"Soirée","date":"2027-01-10"}' });
     expect(second[1].headers.Authorization).toBe('Bearer jeton-utilisateur');
   });
 

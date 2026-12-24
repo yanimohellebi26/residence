@@ -1,12 +1,19 @@
-import { isSupabaseConfigured, projectId, publicAnonKey } from './supabase/info';
+import { accountsOpen, projectId, publicAnonKey } from './supabase/info';
 import { visitorSession } from './visitorSession';
+import type { Answer, NewEvent, NewMessage, NewNotice, NewPhoto, ProfileUpdate } from '../data/types';
+
+export type SignupData = ProfileUpdate & { residenceId?: string };
 
 const API_BASE_URL = `https://${projectId}.supabase.co/functions/v1/make-server-5f21c036`;
 
 export const BACKEND_UNAVAILABLE =
-  'Les comptes ne sont pas disponibles ici : aucune base n\'est configurée. Le mode visiteur, lui, fonctionne.';
+  'Les comptes ne sont pas ouverts ici : aucune base n’est branchée.';
 
-interface ApiResponse<T = any> {
+// Les réponses sont relues et mises en forme dans data/apiStore.ts.
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+type Json = any;
+
+interface ApiResponse<T = Json> {
   data?: T;
   error?: string;
 }
@@ -18,7 +25,7 @@ class ApiClient {
     this.accessToken = token;
   }
 
-  private async request<T = any>(
+  private async request<T = Json>(
     endpoint: string,
     options: RequestInit = {}
   ): Promise<ApiResponse<T>> {
@@ -26,7 +33,7 @@ class ApiClient {
     if (visitorSession.isActive()) {
       return { error: 'Action indisponible en mode visiteur.' };
     }
-    if (!isSupabaseConfigured) {
+    if (!accountsOpen) {
       return { error: BACKEND_UNAVAILABLE };
     }
 
@@ -62,7 +69,7 @@ class ApiClient {
   }
 
   // Authentication
-  async signup(email: string, password: string, userData: any) {
+  async signup(email: string, password: string, userData: SignupData) {
     return this.request('/signup', {
       method: 'POST',
       body: JSON.stringify({ email, password, userData }),
@@ -74,7 +81,7 @@ class ApiClient {
     return this.request('/profile');
   }
 
-  async updateProfile(updates: any) {
+  async updateProfile(updates: ProfileUpdate) {
     return this.request('/profile', {
       method: 'PUT',
       body: JSON.stringify(updates),
@@ -100,8 +107,21 @@ class ApiClient {
     });
   }
 
+  /** Ma résidence, avec la liste de ses membres. */
+  async getResidence() {
+    return this.request('/residence');
+  }
+
+  async getRequests() {
+    return this.request('/residence/requests');
+  }
+
+  async acceptRequest(userId: string) {
+    return this.request(`/residence/requests/${encodeURIComponent(userId)}/accept`, { method: 'POST' });
+  }
+
   // Events
-  async createEvent(eventData: any) {
+  async createEvent(eventData: NewEvent) {
     return this.request('/events', {
       method: 'POST',
       body: JSON.stringify(eventData),
@@ -112,8 +132,15 @@ class ApiClient {
     return this.request('/events');
   }
 
+  async answerEvent(id: string, answer: Answer | null) {
+    return this.request(`/events/${encodeURIComponent(id)}/answer`, {
+      method: 'PUT',
+      body: JSON.stringify({ answer }),
+    });
+  }
+
   // Announcements
-  async createAnnouncement(announcementData: any) {
+  async createAnnouncement(announcementData: NewNotice) {
     return this.request('/announcements', {
       method: 'POST',
       body: JSON.stringify(announcementData),
@@ -124,8 +151,27 @@ class ApiClient {
     return this.request('/announcements');
   }
 
+  async likeAnnouncement(id: string, liked: boolean) {
+    return this.request(`/announcements/${encodeURIComponent(id)}/like`, {
+      method: 'PUT',
+      body: JSON.stringify({ liked }),
+    });
+  }
+
+  // Photos
+  async addPhoto(photo: NewPhoto) {
+    return this.request('/photos', {
+      method: 'POST',
+      body: JSON.stringify(photo),
+    });
+  }
+
+  async getPhotos() {
+    return this.request('/photos');
+  }
+
   // Messages
-  async sendMessage(messageData: any) {
+  async sendMessage(messageData: NewMessage) {
     return this.request('/messages', {
       method: 'POST',
       body: JSON.stringify(messageData),
@@ -133,7 +179,7 @@ class ApiClient {
   }
 
   async getMessages(channel: string) {
-    return this.request(`/messages/${channel}`);
+    return this.request(`/messages/${encodeURIComponent(channel)}`);
   }
 
   // Health check

@@ -33,7 +33,7 @@ function storeExpiredSession() {
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
 const goTo = (user: ReturnType<typeof userEvent.setup>, label: string) =>
-  user.click(within(screen.getByRole('navigation')).getByRole('button', { name: label }));
+  user.click(within(screen.getByRole('navigation')).getByRole('link', { name: label }));
 
 beforeEach(() => {
   fetchMock.mockReset();
@@ -49,32 +49,22 @@ describe('mode visiteur', () => {
     const { user } = await enterAsVisitor();
 
     expect(screen.getByRole('region', { name: 'Mode visiteur' })).toBeTruthy();
-    expect(screen.getByText('Résidence Les Pins')).toBeTruthy();
     expect(screen.getByText('Prochains événements')).toBeTruthy();
 
-    await goTo(user, 'Forum');
-    await user.click(screen.getByText('Salon général'));
-    expect(screen.getByText('J\'en ai une, je peux te la prêter !')).toBeTruthy();
+    for (const [room, expected] of [
+      ['Forum', 'J’en ai une de cinq mètres, passe au 21.'],
+      ['Laverie', 'La machine du milieu s’arrête avant l’essorage. Prenez celle de gauche.'],
+      ['Événements', 'Organisé par Marie Dubois'],
+      ['Annonces', 'La cafetière du salon remarche'],
+      ['Photos', 'Atelier vélos, trois freins sauvés'],
+      ['Classement', 'Événements organisés'],
+      ['Profil', 'Ce que lisent les voisins'],
+    ]) {
+      await goTo(user, room);
+      expect(within(screen.getByRole('main')).getAllByText(expected, { exact: false }).length).toBeGreaterThan(0);
+      expect(within(screen.getByRole('navigation')).getByRole('link', { name: room }).getAttribute('aria-current')).toBe('page');
+    }
 
-    await goTo(user, 'Événements');
-    await user.click(screen.getByText('Soirée cinéma'));
-    expect(screen.getByText('Organisé par Alex Chen')).toBeTruthy();
-
-    await goTo(user, 'Annonces');
-    expect(screen.getByText('Nouvelle machine à café au RDC')).toBeTruthy();
-
-    await goTo(user, 'Profil');
-    expect(screen.getByText('@julie_dupont')).toBeTruthy();
-
-    await goTo(user, 'Accueil');
-    await user.click(screen.getByRole('button', { name: 'Mur de photos' }));
-    expect(screen.getByText('Partagez vos plus beaux souvenirs')).toBeTruthy();
-
-    await goTo(user, 'Accueil');
-    await user.click(screen.getByRole('button', { name: 'Classements' }));
-    expect(screen.getByText('Votre position')).toBeTruthy();
-
-    expect(screen.getByRole('region', { name: 'Mode visiteur' })).toBeTruthy();
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
@@ -82,7 +72,7 @@ describe('mode visiteur', () => {
     await enterAsVisitor();
     const { apiClient } = await import('../utils/api');
 
-    expect(await apiClient.createEvent({ title: 'Test' })).toEqual({
+    expect(await apiClient.createEvent({ title: 'Test', date: '2027-01-10' })).toEqual({
       error: 'Action indisponible en mode visiteur.',
     });
     expect((await apiClient.getEvents()).error).toBeTruthy();
@@ -137,28 +127,29 @@ describe('mode visiteur', () => {
     expect(sessionStorage.length).toBe(0);
   });
 
-  it('« Créer un compte » ouvre l\'inscription, qui permet de revenir', async () => {
-    const { user } = await enterAsVisitor();
-    await user.click(screen.getByRole('button', { name: 'Créer un compte' }));
+  it('sans comptes ouverts, l\'accueil le dit et ne propose ni connexion ni inscription', async () => {
+    vi.stubEnv('VITE_COMPTES_OUVERTS', '');
+    const { user } = { user: userEvent.setup() };
+    await openApp();
+
+    const visit = await screen.findByRole('button', { name: 'Explorer en visiteur' });
+    expect(screen.getByText(/Les comptes ne sont pas ouverts sur cette démonstration/)).toBeTruthy();
+    expect(screen.getAllByRole('button')).toEqual([visit]);
+    expect(screen.queryByRole('textbox')).toBeNull();
+
+    await user.click(visit);
+    expect(await screen.findByText('Prochains événements')).toBeTruthy();
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it('avec comptes ouverts, l\'inscription permet de revenir à la connexion', async () => {
+    fetchMock.mockResolvedValue(new Response(JSON.stringify({ residences: [] })));
+    const user = userEvent.setup();
+    await openApp();
+    await user.click(await screen.findByRole('button', { name: 'Créer un compte' }));
 
     expect(await screen.findByText('Rejoindre une résidence')).toBeTruthy();
     await user.click(screen.getByRole('button', { name: 'Retour à la connexion' }));
     expect(screen.getByRole('button', { name: 'Se connecter' })).toBeTruthy();
-  });
-
-  it('fonctionne sans aucune clé Supabase', async () => {
-    vi.stubEnv('VITE_SUPABASE_PROJECT_ID', '');
-    vi.stubEnv('VITE_SUPABASE_ANON_KEY', '');
-    const user = userEvent.setup();
-    await openApp();
-
-    await user.type(await screen.findByLabelText('Email étudiant'), 'julie@univ-exemple.fr');
-    await user.type(screen.getByLabelText('Mot de passe'), 'motdepasse');
-    await user.click(screen.getByRole('button', { name: 'Se connecter' }));
-    expect(await screen.findByText(/aucune base n'est configurée/)).toBeTruthy();
-
-    await user.click(screen.getByRole('button', { name: 'Explorer en visiteur' }));
-    expect(screen.getByText('Prochains événements')).toBeTruthy();
-    expect(fetchMock).not.toHaveBeenCalled();
   });
 });

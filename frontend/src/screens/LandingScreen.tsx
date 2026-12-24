@@ -1,0 +1,97 @@
+import { useEffect, useState, type FormEvent } from 'react';
+import { BuildingFacade } from '../components/Building';
+import { readForm, TextField } from '../components/Field';
+import { useAuth } from '../contexts/AuthContext';
+import { apiClient } from '../utils/api';
+import { visit } from '../utils/router';
+import { accountsOpen } from '../utils/supabase/info';
+
+export function LandingScreen() {
+  const { enterVisitorMode, authView } = useAuth();
+  useEffect(() => {
+    document.title = 'Résidence';
+    visit.moved = true;
+  }, []);
+
+  return (
+    <div className="landing">
+      <main>
+        <p className="wordmark">Résidence</p>
+        <h1>Résidence relie les voisins d’un même immeuble étudiant{'\u00a0'}: événements, annonces, forum et photos.</h1>
+        <button type="button" className="button button-large" onClick={enterVisitorMode}>Explorer en visiteur</button>
+        {accountsOpen
+          ? (authView === 'signup' ? <SignupForm /> : <LoginForm />)
+          : <p className="closed">Les comptes ne sont pas ouverts sur cette démonstration, car la base de données est en pause. La visite n’en a pas besoin.</p>}
+      </main>
+      <BuildingFacade />
+    </div>
+  );
+}
+
+/** Envoi commun aux deux formulaires : un seul message d'erreur, un bouton occupé. */
+function useSubmit(send: (read: (name: string) => string) => Promise<{ error?: string }>) {
+  const [error, setError] = useState('');
+  const [busy, setBusy] = useState(false);
+  const onSubmit = async (e: FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    const read = readForm(e.currentTarget);
+    setError('');
+    setBusy(true);
+    const result = await send(read);
+    setBusy(false);
+    if (result.error) setError(result.error);
+  };
+  return { onSubmit, busy, message: error && <p className="field-error" role="alert">{error}</p> };
+}
+
+function LoginForm() {
+  const { signIn, setAuthView } = useAuth();
+  const { onSubmit, busy, message } = useSubmit((read) => signIn(read('email'), read('password')));
+  return (
+    <form className="panel" onSubmit={onSubmit} aria-labelledby="connexion">
+      <h2 id="connexion">J’ai déjà ma clé</h2>
+      <TextField label="Email étudiant" name="email" type="email" autoComplete="email" required />
+      <TextField label="Mot de passe" name="password" type="password" autoComplete="current-password" required />
+      {message}
+      <p className="pair">
+        <button type="submit" className="button" disabled={busy}>Se connecter</button>
+        <button type="button" className="button button-quiet" onClick={() => setAuthView('signup')}>Créer un compte</button>
+      </p>
+    </form>
+  );
+}
+
+function SignupForm() {
+  const { signUp, setAuthView } = useAuth();
+  const [residences, setResidences] = useState<{ id: string; name: string }[]>([]);
+  useEffect(() => {
+    void apiClient.getResidences().then(({ data }) => setResidences(data?.residences ?? []));
+  }, []);
+  const { onSubmit, busy, message } = useSubmit((read) => signUp(read('email'), read('password'), {
+    name: read('name'), floor: read('floor'), room: read('room'), residenceId: read('residence') || undefined,
+  }));
+  return (
+    <form className="panel" onSubmit={onSubmit} aria-labelledby="inscription">
+      <h2 id="inscription">Rejoindre une résidence</h2>
+      <TextField label="Nom" name="name" autoComplete="name" maxLength={60} required />
+      <TextField label="Email étudiant" name="email" type="email" autoComplete="email" required />
+      <TextField label="Mot de passe" hint="8 caractères au moins" name="password" type="password" autoComplete="new-password" minLength={8} required />
+      <div className="field-row">
+        <TextField label="Chambre" name="room" maxLength={20} />
+        <TextField label="Étage" name="floor" maxLength={20} />
+      </div>
+      <div className="field">
+        <label htmlFor="residence">Résidence</label>
+        <select id="residence" name="residence" defaultValue="">
+          <option value="">Choisir plus tard</option>
+          {residences.map((r) => <option key={r.id} value={r.id}>{r.name}</option>)}
+        </select>
+      </div>
+      {message}
+      <p className="pair">
+        <button type="submit" className="button" disabled={busy}>Créer mon compte</button>
+        <button type="button" className="button button-quiet" onClick={() => setAuthView('login')}>Retour à la connexion</button>
+      </p>
+    </form>
+  );
+}

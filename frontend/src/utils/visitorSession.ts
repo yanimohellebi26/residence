@@ -34,13 +34,3 @@ export const visitorSession = {
     }
   },
 };
-
-// Le même personnage que l'écran Profil.
-export const VISITOR_USER = {
-  id: 'visiteur',
-  email: 'julie.dupont@univ-exemple.fr',
-  name: 'Julie Dupont',
-  residenceId: '1',
-  floor: 'Étage 3',
-  room: 'Chambre 34',
-};

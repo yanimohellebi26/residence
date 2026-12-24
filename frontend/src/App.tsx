@@ -1,97 +1,61 @@
-import React, { useState } from 'react';
-import { Home, MessageSquare, Calendar, Megaphone, User } from 'lucide-react';
-import { HomeScreen } from './components/HomeScreen';
-import { ForumScreen } from './components/ForumScreen';
-import { EventsScreen } from './components/EventsScreen';
-import { AnnouncementsScreen } from './components/AnnouncementsScreen';
-import { ProfileScreen } from './components/ProfileScreen';
-import { PhotoWallScreen } from './components/PhotoWallScreen';
-import { LeaderboardScreen } from './components/LeaderboardScreen';
-import { SignupScreen } from './components/SignupScreen';
-import { BottomNavigation } from './components/BottomNavigation';
-import { Header } from './components/Header';
-import { AuthProvider } from './contexts/AuthContext';
-import { AuthWrapper } from './components/AuthWrapper';
+import { Building, type RoomId } from './components/Building';
+import { TopStrip } from './components/TopStrip';
+import { AuthProvider, useAuth } from './contexts/AuthContext';
+import { ResidenceProvider } from './contexts/ResidenceContext';
+import { AnnouncementsScreen } from './screens/AnnouncementsScreen';
+import { EventsScreen } from './screens/EventsScreen';
+import { ForumScreen } from './screens/ForumScreen';
+import { HomeScreen } from './screens/HomeScreen';
+import { LandingScreen } from './screens/LandingScreen';
+import { LeaderboardScreen } from './screens/LeaderboardScreen';
+import { NoResidenceScreen } from './screens/NoResidenceScreen';
+import { PhotoWallScreen } from './screens/PhotoWallScreen';
+import { ProfileScreen } from './screens/ProfileScreen';
+import { usePath } from './utils/router';
 
-type Screen = 'home' | 'forum' | 'events' | 'announcements' | 'profile' | 'photos' | 'leaderboard' | 'signup';
+/** /evenements/abc → l'écran « evenements » et son détail « abc ». */
+function useRoute() {
+  const [, screen = '', detail = ''] = usePath().split('/');
+  return { screen, detail: decodeURIComponent(detail) };
+}
 
-export default function App() {
-  const [currentScreen, setCurrentScreen] = useState<Screen>('home');
-
-  // Listen for custom navigation events
-  React.useEffect(() => {
-    const handleNavigate = (event: CustomEvent) => {
-      setCurrentScreen(event.detail);
-    };
-
-    window.addEventListener('navigate', handleNavigate as EventListener);
-    return () => {
-      window.removeEventListener('navigate', handleNavigate as EventListener);
-    };
-  }, []);
-
-  const renderScreen = () => {
-    switch (currentScreen) {
-      case 'home':
-        return <HomeScreen />;
-      case 'forum':
-        return <ForumScreen />;
-      case 'events':
-        return <EventsScreen />;
-      case 'announcements':
-        return <AnnouncementsScreen />;
-      case 'profile':
-        return <ProfileScreen />;
-      case 'photos':
-        return <PhotoWallScreen />;
-      case 'leaderboard':
-        return <LeaderboardScreen />;
-      case 'signup':
-        return <SignupScreen />;
-      default:
-        return <HomeScreen />;
-    }
+function Rooms() {
+  const { screen, detail } = useRoute();
+  const screens: Partial<Record<string, [RoomId, JSX.Element]>> = {
+    evenements: ['evenements', <EventsScreen detail={detail} />],
+    annonces: ['annonces', <AnnouncementsScreen composing={detail === 'nouvelle'} />],
+    forum: [detail === 'laverie' ? 'laverie' : 'forum', <ForumScreen channel={detail} />],
+    photos: ['photos', <PhotoWallScreen adding={detail === 'ajouter'} />],
+    classement: ['classement', <LeaderboardScreen />],
+    profil: ['profil', <ProfileScreen />],
   };
-
-  const getScreenTitle = () => {
-    switch (currentScreen) {
-      case 'home':
-        return 'Accueil';
-      case 'forum':
-        return 'Forum';
-      case 'events':
-        return 'Événements';
-      case 'announcements':
-        return 'Annonces';
-      case 'profile':
-        return 'Profil';
-      case 'photos':
-        return 'Mur de photos';
-      case 'leaderboard':
-        return 'Classements';
-      case 'signup':
-        return 'Inscription';
-      default:
-        return 'Résidences Étudiantes';
-    }
-  };
+  const [room, content] = screens[screen] ?? ['accueil', <HomeScreen />] as [RoomId, JSX.Element];
 
   return (
+    <div className="app" data-home={room === 'accueil' || undefined}>
+      <a className="skip" href="#contenu">Aller au contenu</a>
+      <TopStrip />
+      <div className="layout">
+        <Building current={room} />
+        <main id="contenu" tabIndex={-1} data-room={room}>{content}</main>
+      </div>
+    </div>
+  );
+}
+
+function Entrance() {
+  const { user, isVisitor, isLoading } = useAuth();
+  if (isVisitor) return <ResidenceProvider key="visiteur" userId={null}><Rooms /></ResidenceProvider>;
+  if (isLoading) return <div className="waiting"><p role="status">Un instant…</p></div>;
+  if (!user) return <LandingScreen />;
+  if (!user.residenceId) return <NoResidenceScreen />;
+  return <ResidenceProvider key={user.id} userId={user.id}><Rooms /></ResidenceProvider>;
+}
+
+export default function App() {
+  return (
     <AuthProvider>
-      <AuthWrapper>
-        <div className="flex flex-col min-h-screen bg-gray-50 dark:bg-gray-900">
-          <Header title={getScreenTitle()} />
-          
-          <main className="flex-1 overflow-y-auto pb-16">
-            {renderScreen()}
-          </main>
-          
-          <BottomNavigation 
-            currentScreen={currentScreen} 
-            onScreenChange={setCurrentScreen} 
-          />
-        </div>
-      </AuthWrapper>
+      <Entrance />
     </AuthProvider>
   );
 }

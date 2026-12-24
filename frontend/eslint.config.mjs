@@ -7,8 +7,6 @@ export default tseslint.config(
   {
     ignores: [
       'build/',
-      // Composants shadcn/ui générés, repris tels quels.
-      'src/components/ui/',
       // Edge Function Deno, hors du paquet npm.
       'src/supabase/functions/',
     ],
@@ -22,9 +20,11 @@ export default tseslint.config(
     rules: {
       'react-hooks/rules-of-hooks': 'error',
       'react-hooks/exhaustive-deps': 'warn',
-      // Le code exporté de Figma Make en contient beaucoup : signalés, pas bloquants.
-      '@typescript-eslint/no-explicit-any': 'warn',
-      '@typescript-eslint/no-unused-vars': 'warn',
     },
+  },
+  {
+    // Le faux magasin des tests du serveur garde des valeurs quelconques.
+    files: ['src/test/server.test.ts'],
+    rules: { '@typescript-eslint/no-explicit-any': 'off' },
   },
 );
