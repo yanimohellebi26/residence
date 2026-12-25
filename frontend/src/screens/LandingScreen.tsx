@@ -23,6 +23,7 @@ export function LandingScreen() {
         {accountsOpen
           ? (authView === 'signup' ? <SignupForm /> : <LoginForm />)
           : <p className="muted">La connexion est fermée : la base de données des comptes est en pause. La visite marche sans compte, avec des résidents inventés.</p>}
+        <p className="muted"><a className="landing-code" href="https://github.com/yanimohellebi26/residence">Code source</a></p>
       </div>
       <EntrancePhoto />
     </main>

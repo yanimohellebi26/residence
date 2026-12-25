@@ -434,6 +434,7 @@ main.landing { display: grid; padding: 0; grid-template-rows: auto minmax(16rem,
 .landing h1 { font-size: 1.75rem; line-height: 1.2; }
 .landing-text > * { max-width: 32rem; }
 .landing .button-large { margin-block: .5rem; }
+.landing-code { display: inline-flex; align-items: center; min-height: 2.75rem; color: var(--lien); }
 .landing .panel { width: 100%; margin-top: 1rem; }
 .landing section { display: grid; gap: .75rem; width: 100%; }
 .landing-photo { position: relative; }
